@@ -9,6 +9,8 @@ import re
 
 import uplc.ast
 import uplc.lexer
+import uplc.tools
+import cbor2
 import uplc.util
 import pycardano
 from pycardano import PlutusData, RawCBOR
@@ -110,6 +112,26 @@ def wraps_builtin(func):
 WRAPS_UPLC_NAME = "wraps_uplc"
 
 
+def _single_cbor_wrapped(b: bytes) -> bytes:
+    """Normalizes a flat encoded program to a single layer of CBOR wrapping"""
+
+    def cbor_bytes(x: bytes):
+        try:
+            res = cbor2.loads(x)
+        except Exception:
+            return None
+        return res if isinstance(res, bytes) else None
+
+    inner = cbor_bytes(b)
+    if inner is None:
+        # not wrapped at all
+        return cbor2.dumps(b)
+    if cbor_bytes(inner) is not None:
+        # doubly wrapped (e.g. cardano-cli script files)
+        return inner
+    return b
+
+
 def load_uplc_term(code: typing.Optional[str], file: typing.Optional[str]):
     """Parses the UPLC term of a raw UPLC function, given as source code or as path to a .uplc file"""
     assert (code is None) != (
@@ -118,9 +140,13 @@ def load_uplc_term(code: typing.Optional[str], file: typing.Optional[str]):
     if file is not None:
         code = pathlib.Path(file).read_text()
     code = uplc.lexer.strip_comments(code).strip()
-    if not code.startswith("(program"):
-        code = f"(program 1.1.0 {code})"
-    term = uplc.parse(code).term
+    if re.fullmatch(r"([0-9a-fA-F]{2})+", code):
+        # compiled code: flat encoding, raw or wrapped in one or two layers of CBOR
+        term = uplc.tools.unflatten(_single_cbor_wrapped(bytes.fromhex(code))).term
+    else:
+        if not code.startswith("(program"):
+            code = f"(program 1.1.0 {code})"
+        term = uplc.parse(code).term
     unbound = uplc.util.UnboundVariableVisitor()
     unbound.visit(term)
     assert (
@@ -254,8 +280,9 @@ def wraps_uplc(code: typing.Optional[str] = None, *, file: typing.Optional[str] 
     | `BLS12381G1Element`, `BLS12381G2Element`, `BLS12381MillerLoopResult` | `bls12_381_G1_element`, `bls12_381_G2_element`, `bls12_381_mlresult` |
 
     Tuples and functions can not be passed. A function without arguments is the term itself
-    (evaluated on every call). The term must be closed, i.e. not refer to variables outside of it,
-    and may be given as a bare term or as a program `(program 1.1.0 ...)`.
+    (evaluated on every call). The term must be closed, i.e. not refer to variables outside of it.
+    It may be given as a bare term, as a program `(program 1.1.0 ...)`, or as compiled code in hex
+    (flat encoding, raw or wrapped in one or two layers of CBOR, as exported by other compilers).
     When the contract is executed in Python, the term is evaluated with the uplc package.
     """
 

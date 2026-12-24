@@ -228,3 +228,41 @@ def validator(x: int) -> int:
     return f(x)
 """
     assert isinstance(eval_uplc_raw(source_code, 1).result, Exception)
+
+
+@pytest.mark.parametrize("wrapping", ["raw", "single", "double"])
+def test_compiled_hex_file(wrapping):
+    """Compiled code (flat, raw or wrapped in CBOR) can be used instead of UPLC text"""
+    import cbor2
+    from uplc import flatten, parse
+
+    single = flatten(
+        parse("(program 1.1.0 (lam a (lam b [(builtin subtractInteger) a b])))")
+    )
+    encoded = {
+        "raw": cbor2.loads(single),
+        "single": single,
+        "double": cbor2.dumps(single),
+    }[wrapping]
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = pathlib.Path(tmp)
+        name = f"contract_{uuid.uuid4().hex}"
+        write_files(
+            tmp,
+            {
+                "sub.uplc": encoded.hex(),
+                f"{name}.py": """
+from opshin.bridge import wraps_uplc
+
+@wraps_uplc(file="sub.uplc")
+def sub(a: int, b: int) -> int:
+    pass
+
+def validator(a: int, b: int) -> int:
+    return sub(a, b)
+""",
+            },
+        )
+        path = tmp.joinpath(f"{name}.py")
+        assert import_python(path).validator(10, 3) == 7
+        assert eval_uplc_value(path.read_text(), 10, 3, contract_file=str(path)) == 7
