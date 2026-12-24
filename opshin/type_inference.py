@@ -204,6 +204,19 @@ class AnnotationTypeInferencer(AnnotationNodeReducer):
                     }
                 )
             )
+            implicit_ids = [
+                t.record.orig_name
+                for t in ann_types
+                if isinstance(t, RecordType)
+                and t.record.constructor == default_constructor_id(t.record)
+            ]
+            if implicit_ids and frozenset(implicit_ids) not in _WARNED_IMPLICIT_IDS:
+                _WARNED_IMPLICIT_IDS.add(frozenset(implicit_ids))
+                OPSHIN_LOGGER.warning(
+                    f"Union members {', '.join(implicit_ids)} have no explicit CONSTR_ID. "
+                    "Assign dense ids (0, 1, 2, ...) to the members of a Union: "
+                    "isinstance checks on it then compile to a single, cheaper case distinction."
+                )
             return union_types(*ann_types)
         if ann_node.value.orig_id == "List":
             ann_type = self.visit(ann_node.slice)
@@ -2118,6 +2131,18 @@ def _record_field_type_without_data_repr(typ: Type) -> typing.Optional[Type]:
     return None
 
 
+def default_constructor_id(record: Record) -> int:
+    """The CONSTR_ID of a record without explicit CONSTR_ID (as in pycardano: a hash of the structure)"""
+    det_string = RecordType(
+        Record(record.name, record.orig_name, 0, record.fields)
+    ).pluthon_type(skip_constructor=True)
+    det_hash = sha256(str(det_string).encode("utf8")).hexdigest()
+    return int(det_hash, 16) % 2**32
+
+
+_WARNED_IMPLICIT_IDS = set()
+
+
 class RecordReader(NodeVisitor):
     name: str
     orig_name: str
@@ -2133,11 +2158,9 @@ class RecordReader(NodeVisitor):
     def extract(self, c: ClassDef) -> Record:
         self.visit(c)
         if self.constructor is None:
-            det_string = RecordType(
+            self.constructor = default_constructor_id(
                 Record(self.name, self.orig_name, 0, frozenlist(self.attributes))
-            ).pluthon_type(skip_constructor=True)
-            det_hash = sha256(str(det_string).encode("utf8")).hexdigest()
-            self.constructor = int(det_hash, 16) % 2**32
+            )
         return Record(
             self.name, self.orig_name, self.constructor, frozenlist(self.attributes)
         )

@@ -420,7 +420,7 @@ def _apply_parameters(script: uplc.ast.Program, *args: pycardano.Datum):
                 else d
             ),
         )
-    code = uplc.ast.Program((1, 0, 0), code)
+    code = uplc.ast.Program(script.version, code)
     return code
 
 
