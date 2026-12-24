@@ -1,6 +1,10 @@
 """An implementation of some math operations in opshin"""
 
-from opshin.std.builtins import *
+from opshin.std.builtins import (
+    and_byte_string,
+    byte_string_to_integer,
+    integer_to_byte_string,
+)
 
 
 def gcd(a: int, b: int) -> int:

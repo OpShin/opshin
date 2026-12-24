@@ -3,6 +3,7 @@ import typing
 from dataclasses import dataclass
 
 from ..rewrite.rewrite_import_integrity_check import IntegrityCheckImpl
+from ..type_impls import display_name
 from ..type_impls import (
     AnyType,
     BoolType,
@@ -554,7 +555,7 @@ class AnalyzeIntegrity(CompilingNodeTransformer):
             argument.typ.typ, RecordType
         ):
             return False
-        return argument.typ.typ.record.orig_name == "ScriptContext"
+        return display_name(argument.typ.typ.record.orig_name) == "ScriptContext"
 
     def _initial_configuration(self, function: ast.FunctionDef) -> tuple[bool, ...]:
         return tuple(

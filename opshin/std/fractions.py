@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from pycardano import Datum as Anything, PlutusData
 from typing import Dict, List, Union
 
-from opshin.std.math import *
+from opshin.std.math import gcd, sign
 
 
 @dataclass(unsafe_hash=True)

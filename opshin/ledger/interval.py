@@ -2,7 +2,18 @@
 A library to assist with interval handling
 """
 
-from opshin.ledger.api_v3 import *
+from opshin.ledger.api_v3 import (
+    BoolData,
+    ExtendedPOSIXTime,
+    FinitePOSIXTime,
+    LowerBoundPOSIXTime,
+    NegInfPOSIXTime,
+    POSIXTime,
+    POSIXTimeRange,
+    PosInfPOSIXTime,
+    TrueData,
+    UpperBoundPOSIXTime,
+)
 
 
 def compare(a: int, b: int) -> int:

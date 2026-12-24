@@ -70,6 +70,7 @@ ASSERT_ANYTHING_CONFIG = DEFAULT_TEST_CONFIG.update(allow_isinstance_anything=Tr
 
 def _assert_isinstance_anything_int_program():
     return """
+from pycardano import Datum as Anything, PlutusData
 def validator(x: Anything) -> int:
     y = x
     assert isinstance(y, int), "Wrong type"
@@ -79,6 +80,7 @@ def validator(x: Anything) -> int:
 
 def _assert_isinstance_anything_int_program_cast_if():
     return """
+from pycardano import Datum as Anything, PlutusData
 def validator(x: Anything) -> int:
     y = x
     if isinstance(y, int):
@@ -89,6 +91,7 @@ def validator(x: Anything) -> int:
 
 def _assert_isinstance_anything_bytes_program():
     return """
+from pycardano import Datum as Anything, PlutusData
 def validator(x: Anything) -> int:
     y = x
     assert isinstance(y, bytes), "Wrong type"
@@ -98,6 +101,7 @@ def validator(x: Anything) -> int:
 
 def _assert_isinstance_anything_list_program():
     return """
+from pycardano import Datum as Anything, PlutusData
 from typing import List
 
 def validator(x: Anything) -> int:
@@ -109,6 +113,7 @@ def validator(x: Anything) -> int:
 
 def _assert_isinstance_anything_dict_program():
     return """
+from pycardano import Datum as Anything, PlutusData
 from typing import Dict
 
 def validator(x: Anything) -> int:
@@ -879,6 +884,7 @@ def validator(x: Union[A, B]) -> Anything:
 
     def test_typecast_anything_int(self):
         source_code = """
+from pycardano import Datum as Anything, PlutusData
 def validator(x: Anything) -> int:
     b: int = x
     return b
@@ -1090,6 +1096,7 @@ def validator(_: None) -> int:
     def test_typecast_int_anything(self):
         # this should compile, it happens implicitly anyways when calling a function with Any parameters
         source_code = """
+from pycardano import Datum as Anything, PlutusData
 def validator(x: int) -> Anything:
     b: Anything = x
     return b
@@ -1099,6 +1106,7 @@ def validator(x: int) -> Anything:
 
     def test_typecast_int_anything_int(self):
         source_code = """
+from pycardano import Datum as Anything, PlutusData
 def validator(x: int) -> Anything:
     b: Anything = x
     c: int = b
@@ -1109,6 +1117,7 @@ def validator(x: int) -> Anything:
 
     def test_typecast_anything_int_anything(self):
         source_code = """
+from pycardano import Datum as Anything, PlutusData
 def validator(x: Anything) -> Anything:
     b: int = x
     c: Anything = b + 1

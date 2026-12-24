@@ -8,6 +8,7 @@ import pluthon as plt
 import uplc.ast
 from ..bridge import to_uplc_fun_name, load_uplc_term, WRAPS_UPLC_NAME
 from ..type_impls import (
+    display_name,
     AnyType,
     AtomicType,
     DictType,
@@ -92,7 +93,7 @@ class RewriteImportUPLCBuiltins(CompilingNodeTransformer):
             self.imports_uplc_builtins
         ), "To wrap builtin functions, you need to import the builtin function. Add `from opshin.bridge import wraps_builtin` to your code."
         # we replace the body with a forwarded call to the wrapped builtin
-        CamelCaseFunName = to_uplc_fun_name(node.orig_name)
+        CamelCaseFunName = to_uplc_fun_name(display_name(node.orig_name))
         if CamelCaseFunName.startswith("Verify") and CamelCaseFunName.endswith(
             "_Signature"
         ):

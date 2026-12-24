@@ -3,7 +3,9 @@ The BitMap library provides tools to interact with a highly efficient datastruct
 that stores boolean values with minimal overhead (1 bit per bool)
 """
 
-from opshin.std.builtins import *
+from typing import List
+
+from opshin.std.builtins import count_set_bits, read_bit, replicate_byte, write_bits
 
 BitMap = bytes
 
