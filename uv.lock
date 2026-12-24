@@ -983,7 +983,7 @@ requires-dist = [
     { name = "cbor2", specifier = ">=5.9.0,<6" },
     { name = "frozenlist2", specifier = ">=1.0.0" },
     { name = "ordered-set", specifier = ">=4.1.0" },
-    { name = "pluthon", specifier = ">=1.3.5" },
+    { name = "pluthon", specifier = ">=1.4.0" },
     { name = "pycardano", specifier = ">=0.13.0" },
     { name = "typing-extensions", marker = "python_full_version < '3.11'", specifier = ">=4.0.0" },
     { name = "uplc", specifier = ">=1.4.0" },
@@ -1153,15 +1153,15 @@ wheels = [
 
 [[package]]
 name = "pluthon"
-version = "1.3.5"
+version = "1.4.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ordered-set" },
     { name = "uplc" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/fd/cf/4b5f15a8b2f054c7ba8b9f9531b853ecea0189cdd6b7d4a8236e04886e4f/pluthon-1.3.5.tar.gz", hash = "sha256:343ab1e992bf672c51c545227635fec4b266f14588200c867fdbeab93bada38a", size = 15885, upload-time = "2025-10-14T11:16:02.487Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/3e/fb/1d06454e4302e434574baf1090e59eed5addad9454240076cc1c76afac1b/pluthon-1.4.0.tar.gz", hash = "sha256:111a607594ef1cf380dc51b2b85f84ec73439967beddb80a1b70fb13bb4afa33", size = 17079, upload-time = "2026-12-24T15:17:19.215Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/4d/65/e8f8cb8ea89bca6e509cd633906c4e880aa5bffbb5971560b3d08fc76b9e/pluthon-1.3.5-py3-none-any.whl", hash = "sha256:06865b501d9a1ac6a692f0b5e3ef43a6a25dbc9dbc11735ac65c45f699925b40", size = 17200, upload-time = "2025-10-14T11:16:01.556Z" },
+    { url = "https://files.pythonhosted.org/packages/f9/98/1485cb1b0dbb930ec0a497c2e621aaa85bde1e3777dbf8d8fc9a55244fde/pluthon-1.4.0-py3-none-any.whl", hash = "sha256:f67c88db0a9e6c4897455832f905ef02013e6ca80cc833502b6ad132c7ea1ae1", size = 17573, upload-time = "2026-12-24T15:17:18.426Z" },
 ]
 
 [[package]]
