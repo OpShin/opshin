@@ -28,7 +28,7 @@ classifiers = [
 ]
 dependencies = [
     "cbor2>=5.9.0,<6",
-    "uplc>=1.3.3",
+    "uplc>=1.4.0",
     "pluthon>=1.3.5",
     "pycardano>=0.13.0",
     "typing-extensions>=4.0.0; python_version < '3.11'",
