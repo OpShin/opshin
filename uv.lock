@@ -986,7 +986,7 @@ requires-dist = [
     { name = "pluthon", specifier = ">=1.4.0" },
     { name = "pycardano", specifier = ">=0.13.0" },
     { name = "typing-extensions", marker = "python_full_version < '3.11'", specifier = ">=4.0.0" },
-    { name = "uplc", specifier = ">=1.4.0" },
+    { name = "uplc", specifier = ">=1.4.1" },
 ]
 
 [package.metadata.requires-dev]
@@ -1886,7 +1886,7 @@ wheels = [
 
 [[package]]
 name = "uplc"
-version = "1.4.0"
+version = "1.4.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "bitarray" },
@@ -1900,9 +1900,9 @@ dependencies = [
     { name = "python-secp256k1-cardano" },
     { name = "regex" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/71/be/1743d155479f8b392922abb04dea221813de36fc0b34676b25c8008c9daf/uplc-1.4.0.tar.gz", hash = "sha256:4382c664ad6ea4f0dfb3897ce0fac2097924ff1062f512ad3035ee86cb4bb664", size = 66495, upload-time = "2026-12-24T13:12:50.357Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/69/a2/a94cae339ba916b645d57b74dc5ab8bd870130df4af494c5d4ff2156fd0e/uplc-1.4.1.tar.gz", hash = "sha256:3a742f8da6d6731bf50f98c0557c105d63994f6d12e7b7df86c0eba231d1f3b6", size = 67162, upload-time = "2026-12-24T16:00:16.07Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/fc/58/054ea7dfa39c173c062fe19893ac87366bf7d08091eb9c17ba82a39e9dd9/uplc-1.4.0-py3-none-any.whl", hash = "sha256:1af5bd51ed19b267b687599a682ef4b26ebb72b405ec96227c74c81baeedf8e0", size = 89612, upload-time = "2026-12-24T13:12:49.34Z" },
+    { url = "https://files.pythonhosted.org/packages/cb/6f/67f466a13ab4b4942e1d060c692f606097f76b14a925aa5c7ffbb08b07fb/uplc-1.4.1-py3-none-any.whl", hash = "sha256:3a4443a169176a3217708dc624e17f564774a2b74f3e8a5eb6cdab46f87f410b", size = 90457, upload-time = "2026-12-24T16:00:14.755Z" },
 ]
 
 [[package]]
