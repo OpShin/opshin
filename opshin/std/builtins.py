@@ -11,6 +11,7 @@ from opshin.std.bls12_381 import (
     BLS12381G2Element,
     BLS12381MillerLoopResult,
 )
+from opshin.std.value import BuiltinValue
 
 
 @wraps_builtin
@@ -256,26 +257,26 @@ def bls12_381_g2_compress(a: BLS12381G2Element) -> bytes:
 
 
 @wraps_builtin
-def bls12_381_g2_add(a: BLS12381G1Element, b: BLS12381G1Element) -> BLS12381G1Element:
-    """Adds two elements of the G1 group in BLS12_381"""
+def bls12_381_g2_add(a: BLS12381G2Element, b: BLS12381G2Element) -> BLS12381G2Element:
+    """Adds two elements of the G2 group in BLS12_381"""
     pass
 
 
 @wraps_builtin
-def bls12_381_g2_neg(a: BLS12381G1Element) -> BLS12381G1Element:
-    """Negate an element of the G1 group in BLS12_381."""
+def bls12_381_g2_neg(a: BLS12381G2Element) -> BLS12381G2Element:
+    """Negate an element of the G2 group in BLS12_381."""
     pass
 
 
 @wraps_builtin
-def bls12_381_g2_scalar_mul(a: int, b: BLS12381G1Element) -> BLS12381G1Element:
-    """Multiply an element of the G1 group in BLS12_381 with a scalar integer"""
+def bls12_381_g2_scalar_mul(a: int, b: BLS12381G2Element) -> BLS12381G2Element:
+    """Multiply an element of the G2 group in BLS12_381 with a scalar integer"""
     pass
 
 
 @wraps_builtin
 def bls12_381_g2_hash_to_group(a: bytes, b: bytes) -> BLS12381G2Element:
-    """Hash two bytestrings into the G1 group in BLS12_381."""
+    """Hash two bytestrings into the G2 group in BLS12_381."""
 
 
 @wraps_builtin
@@ -403,4 +404,73 @@ def find_first_set_bit(a: bytes) -> int:
 @wraps_builtin
 def ripemd_160(a: bytes) -> bytes:
     """Returns the RIPEMD-160 hash of a bytestring."""
+    pass
+
+
+# Batch 6 builtins (available from protocol version 11)
+
+
+@wraps_builtin
+def bls12_381_g1_multi_scalar_mul(
+    scalars: List[int], points: List[BLS12381G1Element]
+) -> BLS12381G1Element:
+    """Computes the sum of scalars[i] * points[i] in the G1 group of BLS12_381 (superfluous scalars or points are ignored)."""
+    pass
+
+
+@wraps_builtin
+def bls12_381_g2_multi_scalar_mul(
+    scalars: List[int], points: List[BLS12381G2Element]
+) -> BLS12381G2Element:
+    """Computes the sum of scalars[i] * points[i] in the G2 group of BLS12_381 (superfluous scalars or points are ignored)."""
+    pass
+
+
+@wraps_builtin
+def exp_mod_integer(base: int, exponent: int, modulus: int) -> int:
+    """Computes base ** exponent % modulus. A negative exponent computes the modular inverse (fails if it does not exist), the modulus must be positive."""
+    pass
+
+
+@wraps_builtin
+def insert_coin(
+    policy_id: bytes, token_name: bytes, amount: int, value: BuiltinValue
+) -> BuiltinValue:
+    """Sets the quantity of a token in a builtin value (removes it if amount is 0)."""
+    pass
+
+
+@wraps_builtin
+def lookup_coin(policy_id: bytes, token_name: bytes, value: BuiltinValue) -> int:
+    """Returns the quantity of a token in a builtin value (0 if it is not contained)."""
+    pass
+
+
+@wraps_builtin
+def union_value(a: BuiltinValue, b: BuiltinValue) -> BuiltinValue:
+    """Adds two builtin values."""
+    pass
+
+
+@wraps_builtin
+def value_contains(a: BuiltinValue, b: BuiltinValue) -> bool:
+    """Checks whether a contains at least the tokens of b (fails for negative quantities)."""
+    pass
+
+
+@wraps_builtin
+def value_data(a: BuiltinValue) -> Anything:
+    """Converts a builtin value to its PlutusData representation (a map of maps)."""
+    pass
+
+
+@wraps_builtin
+def un_value_data(a: Anything) -> BuiltinValue:
+    """Converts the PlutusData representation of a value to a builtin value (fails if it is not canonical)."""
+    pass
+
+
+@wraps_builtin
+def scale_value(factor: int, value: BuiltinValue) -> BuiltinValue:
+    """Multiplies all quantities in a builtin value by factor."""
     pass

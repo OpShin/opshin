@@ -55,6 +55,8 @@ SPECIAL_IMPORTS = [
     "opshin.bridge",
     "opshin.std.integrity",
     "opshin.std.bls12_381",
+    "opshin.std.array",
+    "opshin.std.value",
 ]
 
 
