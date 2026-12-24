@@ -38,7 +38,7 @@ from .utils import (
     B,
     DEFAULT_TEST_CONFIG,
 )
-from opshin.compiler_config import OPT_O0_CONFIG, OPT_O2_CONFIG
+from opshin.compiler_config import DEFAULT_CONFIG, OPT_O0_CONFIG, OPT_O2_CONFIG
 from opshin.util import NoOp
 
 hypothesis.settings.load_profile(PLUTUS_VM_PROFILE)
@@ -2774,9 +2774,16 @@ def validator(v: Union[int, bytes], n: int) -> int:
         x = v + 1
         return x
 """
+        # measured before uplc's optimizations that rename variables (e.g. folding applied lambdas),
+        # which already make both variants equally small
+        config = DEFAULT_CONFIG.update(unique_variable_names=False)
         with patch("opshin.compiler.OptimizeFoldIfFallthrough", NoOp):
-            nonfolded_without_pass = builder._compile(source_code).dumps()
-            folded_without_pass = builder._compile(folded_source_code).dumps()
+            nonfolded_without_pass = builder._compile(
+                source_code, config=config
+            ).dumps()
+            folded_without_pass = builder._compile(
+                folded_source_code, config=config
+            ).dumps()
         self.assertLess(
             len(folded_without_pass),
             len(nonfolded_without_pass),
@@ -2803,15 +2810,22 @@ def validator(v: Union[int, bytes], n: int) -> int:
     else:
         return 2
 """
+        # measured before uplc's optimizations that rename variables (e.g. folding applied lambdas),
+        # which already make both variants equally small
+        config = DEFAULT_CONFIG.update(unique_variable_names=False)
         with patch("opshin.compiler.OptimizeFoldIfFallthrough", NoOp):
-            nonfolded_without_pass = builder._compile(source_code).dumps()
-            folded_without_pass = builder._compile(folded_source_code).dumps()
+            nonfolded_without_pass = builder._compile(
+                source_code, config=config
+            ).dumps()
+            folded_without_pass = builder._compile(
+                folded_source_code, config=config
+            ).dumps()
         self.assertLess(
             len(folded_without_pass),
             len(nonfolded_without_pass),
         )
         self.assertLessEqual(
-            len(builder._compile(source_code).dumps()),
+            len(builder._compile(source_code, config=config).dumps()),
             len(nonfolded_without_pass),
         )
 
