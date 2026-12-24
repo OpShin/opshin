@@ -300,11 +300,17 @@ class TestEdgeCasesAndCornerCases(unittest.TestCase):
 
     def test_very_long_hex_string(self):
         """Test handling of very long hex strings"""
-        # Create a long but valid hex string (100 bytes of zeros)
-        param = "00" * 100
+        # A long CBOR encoded datum (a 100 byte bytestring)
+        param = "5864" + "00" * 100
         result = parse_uplc_param(param)
-        # Should be a PlutusInteger with value 0
-        self.assertEqual(result, PlutusInteger(0))
+        self.assertEqual(result, PlutusByteString(bytes(100)))
+
+    def test_hex_string_with_trailing_bytes(self):
+        """Trailing bytes after the CBOR encoded datum are rejected"""
+        # 100 concatenated CBOR integers 0 (previously all but the first were silently ignored)
+        param = "00" * 100
+        with self.assertRaises(ValueError):
+            parse_uplc_param(param)
 
     def test_unicode_in_json(self):
         """Test handling of Unicode characters in JSON"""
