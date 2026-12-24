@@ -66,6 +66,31 @@ class RewriteImport(CompilingNodeTransformer):
         self.package = package
         self.resolved_imports = resolved_imports or OrderedSet()
 
+    def visit_FunctionDef(self, node: FunctionDef) -> FunctionDef:
+        # resolve UPLC files of @wraps_uplc(file=...) relative to the file containing the function
+        for decorator in node.decorator_list:
+            if not (
+                isinstance(decorator, Call)
+                and isinstance(decorator.func, Name)
+                and decorator.func.id == "wraps_uplc"
+            ):
+                continue
+            for keyword in decorator.keywords:
+                if keyword.arg != "file":
+                    continue
+                assert isinstance(keyword.value, Constant) and isinstance(
+                    keyword.value.value, str
+                ), "The file of @wraps_uplc must be a string literal"
+                path = pathlib.Path(keyword.value.value)
+                if not path.is_absolute():
+                    base = (
+                        pathlib.Path(self.filename).parent
+                        if self.filename
+                        else pathlib.Path(".")
+                    )
+                    keyword.value = Constant(str(base.absolute().joinpath(path)))
+        return self.generic_visit(node)
+
     def visit_Import(self, node):
         error_msg = f"The import must have the form 'from <pkg> import *' or import from one of the special modules {', '.join(SPECIAL_IMPORTS)}"
         raise SyntaxError(error_msg)

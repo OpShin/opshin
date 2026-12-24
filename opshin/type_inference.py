@@ -1403,14 +1403,19 @@ class AggressiveTypeInferencer(CompilingNodeTransformer):
         tfd.function_id = node.function_id
         wraps_builtin = (
             all(
-                isinstance(o, Name) and o.orig_id == "wraps_builtin"
+                (isinstance(o, Name) and o.orig_id == "wraps_builtin")
+                or (
+                    isinstance(o, Call)
+                    and isinstance(o.func, Name)
+                    and o.func.orig_id == "wraps_uplc"
+                )
                 for o in resolved_node.decorator_list
             )
-            and resolved_node.decorator_list
+            and len(resolved_node.decorator_list) == 1
         )
         assert (
             not resolved_node.decorator_list or wraps_builtin
-        ), f"Functions may not have decorators other than literal @wraps_builtin, found other decorators at {resolved_node.orig_name}."
+        ), f"Functions may not have decorators other than literal @wraps_builtin or @wraps_uplc(...), found other decorators at {resolved_node.orig_name}."
 
         self.enter_scope()
         tfd.args = self.visit(resolved_node.args)

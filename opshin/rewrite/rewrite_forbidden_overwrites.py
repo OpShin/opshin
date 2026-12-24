@@ -20,6 +20,7 @@ FORBIDDEN_NAMES = {
     "PlutusData",
     # special decorator marking wrapped builtins
     "wraps_builtin",
+    "wraps_uplc",
 }
 
 
