@@ -84,7 +84,7 @@ def compile_contract(
     contract_path: str,
     optimization: str,
     extra_flags: Optional[List[str]] = None,
-    recursion_limit: int = 4000,
+    recursion_limit: int = 10000,
     work_dir: Optional[str] = None,
 ) -> Optional[int]:
     """
@@ -134,7 +134,7 @@ def evaluate_contract(
     optimization: str,
     test_inputs: Dict,
     extra_flags: Optional[List[str]] = None,
-    recursion_limit: int = 4000,
+    recursion_limit: int = 10000,
     work_dir: Optional[str] = None,
 ) -> Optional[Dict]:
     """
