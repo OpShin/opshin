@@ -222,8 +222,8 @@ def measure_contract_sizes(
         name = contract["name"]
         path = contract["path"]
         extra_flags = contract.get("extra_flags", [])
-        compile_recursion_limit = contract.get("compile_recursion_limit", 4000)
-        eval_recursion_limit = contract.get("eval_recursion_limit", 4000)
+        compile_recursion_limit = contract.get("compile_recursion_limit", 10000)
+        eval_recursion_limit = contract.get("eval_recursion_limit", 10000)
         test_inputs_list = contract.get("test_inputs", [])
 
         print(f"Measuring {name}...")
