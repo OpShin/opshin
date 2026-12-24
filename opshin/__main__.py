@@ -42,6 +42,7 @@ from .util import get_class_annotations
 from .prelude import ScriptContext
 from .compiler_config import *
 from .type_impls import (
+    display_name,
     AnyType,
     BoolType,
     ByteStringType,
@@ -114,7 +115,7 @@ def compiler_type_to_python(compiler_type, record_types=None):
         if record in record_types:
             return record_types[record]
 
-        existing_type = getattr(prelude, record.orig_name, None)
+        existing_type = getattr(prelude, display_name(record.orig_name), None)
         if (
             isinstance(existing_type, type)
             and issubclass(existing_type, pycardano.PlutusData)
@@ -126,7 +127,7 @@ def compiler_type_to_python(compiler_type, record_types=None):
             return existing_type
 
         python_type = type(
-            record.orig_name,
+            display_name(record.orig_name),
             (pycardano.PlutusData,),
             {
                 "__module__": __name__,

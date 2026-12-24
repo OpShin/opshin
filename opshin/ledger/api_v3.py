@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Dict, List, Union
 
 from pycardano import Datum as Anything, PlutusData
-from opshin.std.fractions import *
+from opshin.std.fractions import Fraction
 
 
 @dataclass(unsafe_hash=True)

@@ -1,3 +1,9 @@
+from dataclasses import dataclass
+from typing import Dict, List, Union
+
+from pycardano import Datum as Anything, PlutusData
+
+# the prelude re-exports the ledger API
 from opshin.ledger.api_v3 import *
 
 

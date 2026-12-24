@@ -128,6 +128,11 @@ def _integer_bytes_lookup(key: plt.AST, items) -> plt.AST:
     )
 
 
+def display_name(name: str) -> str:
+    """The name as written in the source (imported definitions are named <name>·<module>)"""
+    return name.split("·")[0]
+
+
 class Type:
     def __new__(meta, *args, **kwargs):
         klass = super().__new__(meta)
@@ -658,7 +663,7 @@ class RecordType(ClassType):
         )
 
     def python_type(self):
-        return f"{self.record.orig_name}(CONSTR_ID={self.record.constructor}) "
+        return f"{display_name(self.record.orig_name)}(CONSTR_ID={self.record.constructor}) "
 
     def constr_type(self) -> "InstanceType":
         return InstanceType(
@@ -814,7 +819,9 @@ class RecordType(ClassType):
             )
         return OLambda(
             ["self"],
-            plt.AppendString(plt.Text(f"{self.record.orig_name}("), map_fields),
+            plt.AppendString(
+                plt.Text(f"{display_name(self.record.orig_name)}("), map_fields
+            ),
         )
 
     def copy_only_attributes(self) -> plt.AST:

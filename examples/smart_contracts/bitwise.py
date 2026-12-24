@@ -1,7 +1,8 @@
 #!opshin
 from opshin.prelude import *
 from opshin.std.integrity import check_integrity
-from opshin.std.math import *
+from opshin.std.builtins import xor_byte_string
+from opshin.std.math import bytes_big_from_unsigned_int, unsigned_int_from_bytes_big
 
 
 def validator(context: ScriptContext) -> None:

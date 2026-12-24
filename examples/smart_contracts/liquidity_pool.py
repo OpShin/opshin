@@ -6,6 +6,7 @@ DISCLAIMER: This is a simple example to demonstrate onchain based contract upgra
 from opshin.prelude import *
 from opshin.ledger.interval import *
 from opshin.std.fractions import *
+from opshin.std.math import unsigned_int_from_bytes_big
 from opshin.std.integrity import check_integrity
 
 EMTPY_TOKENNAME_DICT: Dict[bytes, int] = {}
