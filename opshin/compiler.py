@@ -550,43 +550,72 @@ class PlutoCompiler(CompilingNodeTransformer):
         assert isinstance(
             deconstruct_typ, (ListType, RawTupleType)
         ), "Expected tuple, pair, raw tuple, or list deconstruction"
-        skip_element_null_checks = bool(self.config.remove_trace)
+        n_targets = len(target.elts)
+        # Raw tuples may stem from unchecked casts of lists, so their length is checked at runtime too.
+        # With traces, the length is checked once upfront using dropList.
+        # Without traces, a missing element makes headList fail and only the trailing check remains.
+        check_length_upfront = not self.config.remove_trace and n_targets > 0
 
         def compile_element(index: int, list_name: str, result: plt.AST) -> plt.AST:
-            if index >= len(target.elts):
+            if index >= n_targets:
+                if check_length_upfront:
+                    return result
                 return plt.IteNullList(
                     OVar(list_name),
                     result,
                     plt.TraceError("ValueError: too many values to unpack"),
                 )
-            element_name = f"{source_name}_element_{index}"
             tail_name = f"{source_name}_rest_{index}"
-            element_expr = OVar(element_name)
+            # the target binding evaluates the element expression exactly once
+            element_expr = plt.HeadList(OVar(list_name))
             if isinstance(deconstruct_typ, RawTupleType):
                 element_expr = transform_ext_params_map(target.elts[index].typ)(
                     element_expr
                 )
-            bind_next = OLet(
-                [
-                    (element_name, plt.HeadList(OVar(list_name))),
-                    (tail_name, plt.TailList(OVar(list_name))),
-                ],
-                self._bind_target_from_compiled_expr(
+            is_last = index == n_targets - 1
+            if is_last and check_length_upfront:
+                # the rest of the list is not needed after the last element
+                bind_next = self._bind_target_from_compiled_expr(
                     target.elts[index],
                     target.elts[index].typ,
                     element_expr,
-                    compile_element(index + 1, tail_name, result),
+                    result,
+                )
+            else:
+                bind_next = OLet(
+                    [(tail_name, plt.TailList(OVar(list_name)))],
+                    self._bind_target_from_compiled_expr(
+                        target.elts[index],
+                        target.elts[index].typ,
+                        element_expr,
+                        compile_element(index + 1, tail_name, result),
+                    ),
+                )
+            return bind_next
+
+        elements = compile_element(0, source_name, body)
+        if check_length_upfront:
+            last_name = f"{source_name}_from_last"
+            elements = OLet(
+                [
+                    (
+                        last_name,
+                        plt.BuiltinDropList(
+                            plt.Integer(n_targets - 1), OVar(source_name)
+                        ),
+                    )
+                ],
+                plt.IteNullList(
+                    OVar(last_name),
+                    plt.TraceError("ValueError: not enough values to unpack"),
+                    plt.IteNullList(
+                        plt.TailList(OVar(last_name)),
+                        elements,
+                        plt.TraceError("ValueError: too many values to unpack"),
+                    ),
                 ),
             )
-            if skip_element_null_checks:
-                return bind_next
-            return plt.IteNullList(
-                OVar(list_name),
-                plt.TraceError("ValueError: not enough values to unpack"),
-                bind_next,
-            )
-
-        return OLet([(source_name, compiled_e)], compile_element(0, source_name, body))
+        return OLet([(source_name, compiled_e)], elements)
 
     def visit_DestructuringAssign(self, node: TypedDestructuringAssign) -> CallAST:
         assert isinstance(
