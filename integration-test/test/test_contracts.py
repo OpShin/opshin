@@ -82,6 +82,36 @@ class CommitmentDatum(PlutusData):
 
 
 @dataclass
+class EscrowDatum(PlutusData):
+    CONSTR_ID = 0
+    buyer: bytes
+    seller: bytes
+    arbiter: bytes
+    price: int
+
+
+@dataclass
+class Complete(PlutusData):
+    CONSTR_ID = 0
+
+
+@dataclass
+class Refund(PlutusData):
+    CONSTR_ID = 1
+
+
+@dataclass
+class Arbitrate(PlutusData):
+    CONSTR_ID = 2
+    shares: List[int]
+
+
+@dataclass
+class UnknownAction(PlutusData):
+    CONSTR_ID = 3
+
+
+@dataclass
 class PayoutDatum(PlutusData):
     CONSTR_ID = 0
     beneficiary: bytes
@@ -310,3 +340,101 @@ def test_bls_commitment(context, new_wallet, config):
         wrong = [43] + opening[1:]
         spend(context, beneficiary, script, utxo, signers=[beneficiary], redeemer=wrong)
     spend(context, beneficiary, script, utxo, signers=[beneficiary], redeemer=opening)
+
+
+@opt_levels
+def test_escrow(context, new_wallet, config):
+    """
+    The isinstance dispatch on the action compiles to a case on the constructor id and the
+    destructuring of the shares to a case per element (see examples/smart_contracts/escrow.py)
+    """
+    script = build(str(CONTRACTS / "escrow.py"), config=config)
+    buyer, seller, arbiter = new_wallet(), new_wallet(), new_wallet()
+    price = 10_000_000
+    datum = EscrowDatum(buyer.pubkeyhash, seller.pubkeyhash, arbiter.pubkeyhash, price)
+
+    def pay(wallet: Wallet, lovelace: int):
+        return TransactionOutput(wallet.address, lovelace)
+
+    utxo = lock(context, buyer, script, datum, price)
+    # constructor ids outside of the union fail in the case on the constructor id (without
+    # case, opshin would treat the action as the last union member, Arbitrate)
+    with pytest.raises(
+        ResponseError,
+        match="'case 3' is out of bounds for the given number of branches",
+    ):
+        spend(
+            context,
+            buyer,
+            script,
+            utxo,
+            outputs=[pay(seller, price)],
+            signers=[buyer],
+            redeemer=UnknownAction(),
+        )
+    with expect_failure(config, "Seller is not paid"):
+        spend(
+            context,
+            buyer,
+            script,
+            utxo,
+            outputs=[pay(seller, price - 1)],
+            signers=[buyer],
+            redeemer=Complete(),
+        )
+    with expect_failure(config, "Arbiter must sign"):
+        spend(
+            context,
+            buyer,
+            script,
+            utxo,
+            outputs=[pay(buyer, price)],
+            signers=[buyer],
+            redeemer=Arbitrate([price, 0]),
+        )
+    # destructuring checks the number of shares
+    for shares, trace in (
+        ([2_000_000, 3_000_000, 5_000_000], "too many values to unpack"),
+        ([price], "not enough values to unpack"),
+    ):
+        with expect_failure(config, trace):
+            spend(
+                context,
+                arbiter,
+                script,
+                utxo,
+                outputs=[pay(buyer, price)],
+                signers=[arbiter],
+                redeemer=Arbitrate(shares),
+            )
+    spend(
+        context,
+        buyer,
+        script,
+        utxo,
+        outputs=[pay(seller, price)],
+        signers=[buyer],
+        redeemer=Complete(),
+    )
+
+    utxo = lock(context, buyer, script, datum, price)
+    spend(
+        context,
+        seller,
+        script,
+        utxo,
+        outputs=[pay(buyer, price)],
+        signers=[seller],
+        redeemer=Refund(),
+    )
+
+    utxo = lock(context, buyer, script, datum, price)
+    spend(
+        context,
+        arbiter,
+        script,
+        utxo,
+        outputs=[pay(buyer, 3_000_000), pay(seller, 7_000_000)],
+        signers=[arbiter],
+        redeemer=Arbitrate([3_000_000, 7_000_000]),
+    )
