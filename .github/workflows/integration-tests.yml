@@ -1,0 +1,85 @@
+name: Integration tests (local devnet)
+
+on:
+  push:
+    branches:
+      - '**'
+    paths:
+      - 'examples/**.py'
+      - 'opshin/**.py'
+      - 'integration-test/**'
+      - 'pyproject.toml'
+      - 'uv.lock'
+      - '.github/workflows/integration-tests.yml'
+  pull_request:
+    branches:
+      - '**'
+    paths:
+      - 'examples/**.py'
+      - 'opshin/**.py'
+      - 'integration-test/**'
+      - 'pyproject.toml'
+      - 'uv.lock'
+      - '.github/workflows/integration-tests.yml'
+  workflow_dispatch:
+
+jobs:
+  check-run:
+    runs-on: ubuntu-latest
+    outputs:
+      should_skip: ${{ steps.skip_check.outputs.should_skip }}
+    steps:
+      - id: skip_check
+        uses: fkirc/skip-duplicate-actions@v5
+        with:
+          concurrent_skipping: 'same_content_newer'
+          skip_after_successful_duplicate: 'true'
+          do_not_skip: '["workflow_dispatch", "schedule"]'
+
+  get-python-versions:
+    runs-on: ubuntu-latest
+    outputs:
+      maximum-version: ${{ steps.get-versions.outputs.maximum-version }}
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7
+
+    - name: Get Python versions
+      id: get-versions
+      uses: ./.github/actions/get-python-versions
+
+  integration-test:
+    needs:
+      - get-python-versions
+      - check-run
+    if: needs.check-run.outputs.should_skip != 'true'
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7
+
+    - name: Set up Python ${{ needs.get-python-versions.outputs.maximum-version }}
+      uses: actions/setup-python@v6
+      with:
+        python-version: ${{ needs.get-python-versions.outputs.maximum-version }}
+
+    - name: Install uv
+      uses: astral-sh/setup-uv@v7
+
+    - name: Install project
+      run: uv sync --dev
+
+    - name: Run integration tests
+      run: KEEP_DEVNET=1 bash integration-test/run_tests.sh
+
+    - name: Collect container logs
+      if: failure()
+      working-directory: integration-test
+      run: docker compose logs --no-color > devnet-logs.txt 2>&1 || true
+
+    - name: Upload container logs
+      if: failure()
+      uses: actions/upload-artifact@v4
+      with:
+        name: devnet-logs
+        path: integration-test/devnet-logs.txt

@@ -43,6 +43,9 @@ OPT_O1_CONFIG = (
         optimize_bool_only_ops=True,
         optimize_selective_narrowing=True,
         optimize_remove_checked_integrity_checks=True,
+        # opshin's type system guarantees that conditions are bools and lists are lists
+        case_builtins=True,
+        case_builtins_assume_typed=True,
     )
 )
 OPT_O2_CONFIG = (
