@@ -19,6 +19,7 @@ from .prelude import Nothing
 from .rewrite.rewrite_import_bls12_381 import RewriteImportBLS12381
 from .rewrite.rewrite_import_builtin_types import RewriteImportBuiltinTypes
 from .type_impls import (
+    strip_data_instance_type,
     ArrayType,
     InstanceType,
     DataInstanceType,
@@ -553,6 +554,13 @@ class PlutoCompiler(CompilingNodeTransformer):
             deconstruct_typ, (ListType, RawTupleType)
         ), "Expected tuple, pair, raw tuple, or list deconstruction"
         n_targets = len(target.elts)
+        if self.config.case_builtins:
+            return OLet(
+                [(source_name, compiled_e)],
+                self._destructure_list_case(
+                    target, deconstruct_typ, source_name, 0, source_name, body
+                ),
+            )
         # Raw tuples may stem from unchecked casts of lists, so their length is checked at runtime too.
         # With traces, the length is checked once upfront using dropList.
         # Without traces, a missing element makes headList fail and only the trailing check remains.
@@ -618,6 +626,56 @@ class PlutoCompiler(CompilingNodeTransformer):
                 ),
             )
         return OLet([(source_name, compiled_e)], elements)
+
+    def _destructure_list_case(
+        self,
+        target: ast.Tuple,
+        deconstruct_typ: Type,
+        source_name: str,
+        index: int,
+        list_name: str,
+        body: plt.AST,
+    ) -> plt.AST:
+        """
+        Destructures a list (or raw tuple) with case on the list: one machine step per element,
+        which binds head and tail and fails for missing elements.
+        Raw tuples may stem from unchecked casts of lists, so their length is checked at runtime too.
+        """
+        if index >= len(target.elts):
+            # the remaining list must be empty
+            return plt.Case(
+                OVar(list_name),
+                OLambda(
+                    ["_", "_"], plt.TraceError("ValueError: too many values to unpack")
+                ),
+                body,
+            )
+        head_name = f"{source_name}_element_{index}"
+        tail_name = f"{source_name}_rest_{index}"
+        element_expr = OVar(head_name)
+        if isinstance(deconstruct_typ, RawTupleType):
+            element_expr = transform_ext_params_map(target.elts[index].typ)(
+                element_expr
+            )
+        cons_branch = OLambda(
+            [head_name, tail_name],
+            self._bind_target_from_compiled_expr(
+                target.elts[index],
+                target.elts[index].typ,
+                element_expr,
+                self._destructure_list_case(
+                    target, deconstruct_typ, source_name, index + 1, tail_name, body
+                ),
+            ),
+        )
+        if self.config.remove_trace:
+            # case with only the cons branch fails on the empty list
+            return plt.Case(OVar(list_name), cons_branch)
+        return plt.Case(
+            OVar(list_name),
+            cons_branch,
+            plt.TraceError("ValueError: not enough values to unpack"),
+        )
 
     def visit_DestructuringAssign(self, node: TypedDestructuringAssign) -> CallAST:
         assert isinstance(
@@ -863,7 +921,8 @@ class PlutoCompiler(CompilingNodeTransformer):
                 self.visit_sequence(body)(OUnit),
             )
 
-        cp = plt.Program((1, 0, 0), validator)
+        # Plutus Core 1.1.0 (available in PlutusV3) adds case and constr
+        cp = plt.Program((1, 1, 0), validator)
         return cp
 
     def visit_Constant(self, node: Constant) -> plt.AST:
@@ -1197,7 +1256,97 @@ class PlutoCompiler(CompilingNodeTransformer):
             "Compilation of for statements for anything but lists not implemented yet"
         )
 
+    def _isinstance_chain(self, node: TypedIf):
+        """
+        For if/elif chains whose tests are all isinstance checks of the same variable
+        (of a union of records) against records, returns the subject, the (constructor id, body)
+        pairs and the final else body.
+        """
+        branches = []
+        subject = None
+        current = node
+        while True:
+            test = current.test
+            if not (
+                isinstance(test, ast.Call)
+                and isinstance(test.func, ast.Name)
+                and test.func.orig_id == "isinstance"
+                and len(test.args) == 2
+                and isinstance(test.args[0], ast.Name)
+                and isinstance(test.args[1].typ, RecordType)
+            ):
+                return None
+            if subject is None:
+                subject = test.args[0]
+                subject_typ = strip_data_instance_type(subject.typ).typ
+                if not (
+                    isinstance(subject_typ, UnionType)
+                    and all(isinstance(t, RecordType) for t in subject_typ.typs)
+                ):
+                    return None
+            elif test.args[0].id != subject.id:
+                return None
+            branches.append((test.args[1].typ.record.constructor, current.body))
+            if len(current.orelse) == 1 and isinstance(current.orelse[0], ast.If):
+                current = current.orelse[0]
+            else:
+                return subject, branches, current.orelse
+
+    def _compile_isinstance_case(self, node: TypedIf) -> typing.Optional[CallAST]:
+        """
+        Compiles an if/elif chain of isinstance checks to a single case on the constructor id.
+        Ids of union members without an isinstance check go to the else branch, other ids fail.
+        Only used if the ids are dense, as case needs one branch per id.
+        """
+        chain = self._isinstance_chain(node)
+        if chain is None:
+            return None
+        subject, branches, orelse = chain
+        if len(branches) < 2:
+            return None
+        subject_typ = strip_data_instance_type(subject.typ).typ
+        union_ids = {t.record.constructor for t in subject_typ.typs}
+        all_ids = union_ids | {i for i, _ in branches}
+        n_ids = max(all_ids) + 1
+        if min(all_ids) < 0 or n_ids > 2 * len(all_ids):
+            return None
+        written_vs = written_vars(node)
+        pwritten_vs = [plt.Var(x) for x in written_vs]
+
+        def compile_body(body):
+            return self.visit_sequence(body)(
+                SafeApply(OVar("adjusted_next"), *copy.deepcopy(pwritten_vs))
+            )
+
+        bodies = {}
+        for constr_id, body in branches:
+            if constr_id not in bodies:
+                bodies[constr_id] = compile_body(body)
+        uses_else = any(i not in bodies for i in union_ids)
+        case_branches = []
+        for i in range(n_ids):
+            if i in bodies:
+                case_branches.append(bodies[i])
+            elif i in union_ids:
+                case_branches.append(plt.Force(OVar("isinstance_else")))
+            else:
+                case_branches.append(
+                    plt.TraceError(f"ValueError: unexpected constructor id {i}")
+                )
+        else_binding = (
+            [("isinstance_else", plt.Delay(compile_body(orelse)))] if uses_else else []
+        )
+        constr_id = plt.Apply(subject_typ.attribute("CONSTR_ID"), self.visit(subject))
+        return lambda x: OLet(
+            [("adjusted_next", SafeLambda(written_vs, x))] + else_binding,
+            plt.Case(constr_id, *case_branches),
+        )
+
     def visit_If(self, node: TypedIf) -> CallAST:
+        if self.config.case_builtins:
+            res = self._compile_isinstance_case(node)
+            if res is not None:
+                return res
         written_vs = written_vars(node)
         pwritten_vs = [plt.Var(x) for x in written_vs]
         return lambda x: OLet(

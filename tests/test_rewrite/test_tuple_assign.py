@@ -235,6 +235,14 @@ def validator(xs: List[int]) -> int:
 """
         code = builder._compile(source_code)
         dumped = code.dumps()
+        # one case on the list per element (binds head and tail), no index access
+        self.assertIn("(case ", dumped)
+        self.assertNotIn("dropList", dumped)
+        self.assertNotIn("indexList", dumped.lower())
+        code = builder._compile(
+            source_code, config=DEFAULT_CONFIG.update(case_builtins=False)
+        )
+        dumped = code.dumps()
         self.assertIn("headList", dumped)
         self.assertIn("tailList", dumped)
         self.assertNotIn("indexList", dumped.lower())
