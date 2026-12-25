@@ -20,7 +20,7 @@ from ..type_impls import (
     TupleType,
     UnionType,
 )
-from ..util import CompilingNodeTransformer, OPSHIN_LOGGER
+from ..util import CompilingNodeTransformer, OPSHIN_LOGGER, written_vars
 from ..typed_ast import RawPlutoExpr
 
 MAX_SUMMARIZED_PARAMETERS = 9
@@ -527,10 +527,14 @@ class _FunctionFlowAnalyzer:
             exits.append((True, final_env))
         if not exits:
             return FunctionIntegritySummary(False, frozenset())
+        # The state of a parameter at exit only describes the caller's argument if the
+        # parameter still holds it, i.e. if it is never reassigned in the function
+        reassigned = set(written_vars(ast.Module(body=function.body, type_ignores=[])))
         integrity_checked_parameters = frozenset(
             index
             for index, argument in enumerate(function.args.args)
-            if all(exit_env.get(argument.arg, True) for _, exit_env in exits)
+            if argument.arg not in reassigned
+            and all(exit_env.get(argument.arg, True) for _, exit_env in exits)
         )
         return FunctionIntegritySummary(
             all(return_integrity_checked for return_integrity_checked, _ in exits),

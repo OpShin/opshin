@@ -1,10 +1,13 @@
 import uplc
 import logging
+
+import pytest
 from frozenlist2 import frozenlist
-from uplc.ast import PlutusConstr, PlutusList
+from uplc.ast import PlutusConstr, PlutusInteger, PlutusList
 
 from opshin import builder
 from opshin.typed_ast import TypedAST
+from opshin.compiler_config import OPT_CONFIGS
 from tests.utils import DEFAULT_TEST_CONFIG
 
 MALFORMED_BYTES = PlutusList(frozenlist([]))
@@ -393,3 +396,80 @@ def validator(context: ScriptContext) -> bool:
         builder._compile(source, config=config)
 
     assert "Integrity-unchecked value 'context.redeemer' is used" in caplog.text
+
+
+REBINDING_HELPER = """
+from dataclasses import dataclass
+from pycardano import Datum as Anything, PlutusData
+from opshin.std.integrity import check_integrity
+
+@dataclass
+class D(PlutusData):
+    CONSTR_ID = 0
+    a: int
+    b: int
+
+def launder(x: D, y: D) -> None:
+    check_integrity(y)
+REBIND
+
+def validator(d: D, good: D) -> int:
+    launder(d, good)
+    check_integrity(d)
+    return d.a
+"""
+
+
+@pytest.mark.parametrize(
+    "rebind",
+    [
+        "    x = y",
+        "    x: D = y",
+        "    for x in [y]:\n        pass",
+    ],
+)
+def test_function_summary_ignores_reassigned_parameters(rebind):
+    # the callee's parameter is checked at exit, but no longer holds the caller's argument,
+    # so the caller's check of its argument must be kept
+    source = REBINDING_HELPER.replace("REBIND", rebind)
+    malformed = PlutusConstr(0, [PlutusInteger(0), PlutusInteger(0), PlutusInteger(7)])
+    good = PlutusConstr(0, [PlutusInteger(1), PlutusInteger(2)])
+    for config in OPT_CONFIGS:
+        result = uplc.eval(builder._compile(source, malformed, good, config=config))
+        assert isinstance(result.result, Exception), config
+
+
+def test_function_summary_propagates_checked_parameter_integrity():
+    checked_twice = """
+from dataclasses import dataclass
+from pycardano import Datum as Anything, PlutusData
+from opshin.std.integrity import check_integrity
+
+@dataclass
+class D(PlutusData):
+    CONSTR_ID = 0
+    a: int
+    b: int
+
+def validate(x: D) -> None:
+    check_integrity(x)
+
+def validator(d: D) -> int:
+    validate(d)
+    check_integrity(d)
+    return d.a
+"""
+    checked_once = checked_twice.replace("    check_integrity(d)\n", "    pass\n")
+
+    twice_program = builder._compile(
+        checked_twice,
+        PlutusConstr(0, [PlutusInteger(1), PlutusInteger(2)]),
+        config=DEFAULT_TEST_CONFIG,
+    )
+    once_program = builder._compile(
+        checked_once,
+        PlutusConstr(0, [PlutusInteger(1), PlutusInteger(2)]),
+        config=DEFAULT_TEST_CONFIG,
+    )
+
+    assert uplc.flatten(twice_program) == uplc.flatten(once_program)
