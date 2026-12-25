@@ -56,6 +56,10 @@ pycardano as usual. Use the helpers in `test/devnet_utils.py`:
   cache, which returned already spent outputs with the fast blocks of the devnet.
 - `new_wallet` (fixture): creates a funded wallet.
 
+Byte strings and integers in datums and redeemers are limited to 64 bytes (the node rejects
+the transaction otherwise). Longer byte strings are possible with pycardano's
+`pycardano.serialization.ByteString`, which encodes them in chunks (see the RSA test).
+
 A script that fails makes pycardano's transaction evaluation (via ogmios) raise
 `ogmios.errors.ResponseError`, which contains the traces of the script.
 

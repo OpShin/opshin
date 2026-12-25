@@ -26,7 +26,6 @@ sys.setrecursionlimit(max(sys.getrecursionlimit(), 10000))
 ROOT = Path(__file__).parent.parent
 DEVNET = ROOT / "devnet" / "env"
 CONTRACTS = ROOT.parent / "examples" / "smart_contracts"
-TEST_CONTRACTS = Path(__file__).parent / "contracts"
 NETWORK = Network.TESTNET
 CONFIRMATION_TIMEOUT = 60
 # Validity end of transactions in slots after the tip. pycardano's default (10000 slots) is

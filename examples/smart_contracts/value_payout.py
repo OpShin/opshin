@@ -1,7 +1,10 @@
 #!opshin
 """
-Funds may be spent if the beneficiary is paid at least the amount in the datum.
-Uses the builtin value type (protocol version 11 builtins).
+Funds may be spent by anyone, provided that the beneficiary is paid at least the amount
+(of ada and tokens) in the datum.
+
+Uses the builtin value type (opshin.std.value, protocol version 11): summing and comparing
+values is much cheaper than with values as dictionaries.
 """
 
 from opshin.prelude import *
@@ -25,6 +28,4 @@ def validator(context: ScriptContext) -> None:
     for output in context.transaction.outputs:
         if output.address.payment_credential == beneficiary:
             paid = paid + to_builtin_value(output.value)
-    assert paid.contains(
-        to_builtin_value(datum.amount)
-    ), "Beneficiary is not paid enough"
+    assert paid >= to_builtin_value(datum.amount), "Beneficiary is not paid enough"

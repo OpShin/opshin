@@ -21,7 +21,7 @@ on:
       - 'opshin/**.py'
       - 'tests/**.py'
       - 'pyproject.toml'
-      - 'poetry.lock'
+      - 'uv.lock'
       - '.github/workflows/tests.yml'
       - '.github/scripts/run-tests.sh'
       - '.github/actions/get-python-versions/**'
