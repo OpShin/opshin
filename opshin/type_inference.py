@@ -38,6 +38,7 @@ from .util import (
 )
 from .fun_impls import PythonBuiltInTypes
 from .rewrite.rewrite_cast_condition import SPECIAL_BOOL
+from .rewrite.rewrite_import_builtin_types import ArrayGenericType
 from .type_impls import (
     Type,
     ByteStringType,
@@ -57,6 +58,8 @@ from .type_impls import (
     ByteStringInstanceType,
     StringInstanceType,
     ListType,
+    ArrayType,
+    BuiltinValueType,
     DictType,
     UnionType,
     PairType,
@@ -142,6 +145,18 @@ class AnnotationTypeInferencer(AnnotationNodeReducer):
         assert isinstance(
             ann_node.value, Name
         ), "Only Union, Dict and List are allowed as Generic types"
+        if ann_node.value.orig_id == "Array":
+            assert isinstance(
+                self.inferencer.variable_type(ann_node.value.id), ArrayGenericType
+            ), "Array must be imported from opshin.std.array"
+            ann_type = self.visit(ann_node.slice)
+            assert isinstance(
+                ann_type, ClassType
+            ), "Array must have a single type as parameter"
+            assert not isinstance(
+                ann_type, TupleType
+            ), "Array can currently not hold tuples"
+            return ArrayType(InstanceType(ann_type))
         if ann_node.value.orig_id == "Union":
             if isinstance(ann_node.slice, Name):
                 elts = [ann_node.slice]
@@ -769,6 +784,10 @@ class AggressiveTypeInferencer(CompilingNodeTransformer):
         reduced = AnnotationTypeInferencer(self).visit(ann)
         if isinstance(reduced, Name) and reduced.id in ["Union", "List", "Dict"]:
             invalid_generic_annotation_error(reduced.id)
+        if isinstance(reduced, ArrayGenericType):
+            raise TypeInferenceError(
+                "Annotation Array is not allowed as a variable type, use Array[<element type>] instead"
+            )
         return reduced
 
     def resolve_self_annotations(self, node: FunctionDef) -> FunctionDef:
@@ -1584,6 +1603,15 @@ class AggressiveTypeInferencer(CompilingNodeTransformer):
                 raise TypeInferenceError(
                     f"Could not infer type of subscript of typ {ts.value.typ.python_type()}"
                 )
+        elif isinstance(ts.value.typ.typ, ArrayType):
+            assert not isinstance(
+                ts.slice, Slice
+            ), "Arrays do not support slicing, convert them to a list with to_list first"
+            ts.typ = ts.value.typ.typ.typ
+            ts.slice = self.visit(node.slice)
+            assert (
+                ts.slice.typ == IntegerInstanceType
+            ), f"Array indices must be integers, found {ts.slice.typ.python_type()} for array {ts.value.typ.python_type()}"
         elif isinstance(ts.value.typ.typ, ListType):
             if not isinstance(ts.slice, Slice):
                 ts.typ = ts.value.typ.typ.typ
@@ -2075,6 +2103,26 @@ def _record_field_type_contains_unit(typ: Type) -> bool:
     return False
 
 
+def _record_field_type_without_data_repr(typ: Type) -> typing.Optional[Type]:
+    """Returns a contained type that has no PlutusData representation, if any"""
+    if isinstance(typ, (ArrayType, BuiltinValueType)):
+        return typ
+    if isinstance(typ, InstanceType):
+        return _record_field_type_without_data_repr(typ.typ)
+    if isinstance(typ, ListType):
+        return _record_field_type_without_data_repr(typ.typ)
+    if isinstance(typ, DictType):
+        return _record_field_type_without_data_repr(
+            typ.key_typ
+        ) or _record_field_type_without_data_repr(typ.value_typ)
+    if isinstance(typ, UnionType):
+        for t in typ.typs:
+            res = _record_field_type_without_data_repr(t)
+            if res is not None:
+                return res
+    return None
+
+
 class RecordReader(NodeVisitor):
     name: str
     orig_name: str
@@ -2111,6 +2159,11 @@ class RecordReader(NodeVisitor):
             assert not isinstance(
                 typ, TupleType
             ), "Records can currently not hold tuples"
+            no_data_repr = _record_field_type_without_data_repr(typ)
+            assert no_data_repr is None, (
+                f"PlutusData fields cannot contain {no_data_repr.python_type()} "
+                "because it has no Plutus Data encoding, store it in its PlutusData form instead"
+            )
             assert not _record_field_type_contains_unit(typ), (
                 "PlutusData fields cannot contain None because None has no "
                 "PyCardano-compatible Plutus Data encoding"

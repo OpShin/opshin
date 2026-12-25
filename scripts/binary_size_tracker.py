@@ -84,7 +84,7 @@ def compile_contract(
     contract_path: str,
     optimization: str,
     extra_flags: Optional[List[str]] = None,
-    recursion_limit: int = 4000,
+    recursion_limit: int = 10000,
     work_dir: Optional[str] = None,
 ) -> Optional[int]:
     """
@@ -134,7 +134,7 @@ def evaluate_contract(
     optimization: str,
     test_inputs: Dict,
     extra_flags: Optional[List[str]] = None,
-    recursion_limit: int = 4000,
+    recursion_limit: int = 10000,
     work_dir: Optional[str] = None,
 ) -> Optional[Dict]:
     """
@@ -222,8 +222,8 @@ def measure_contract_sizes(
         name = contract["name"]
         path = contract["path"]
         extra_flags = contract.get("extra_flags", [])
-        compile_recursion_limit = contract.get("compile_recursion_limit", 4000)
-        eval_recursion_limit = contract.get("eval_recursion_limit", 4000)
+        compile_recursion_limit = contract.get("compile_recursion_limit", 10000)
+        eval_recursion_limit = contract.get("eval_recursion_limit", 10000)
         test_inputs_list = contract.get("test_inputs", [])
 
         print(f"Measuring {name}...")

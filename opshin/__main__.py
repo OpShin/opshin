@@ -630,7 +630,7 @@ def parse_args():
     )
     a.add_argument(
         "--recursion-limit",
-        default=max(sys.getrecursionlimit(), 4000),
+        default=max(sys.getrecursionlimit(), 10000),
         help="Modify the recursion limit (necessary for larger UPLC programs)",
         type=int,
     )

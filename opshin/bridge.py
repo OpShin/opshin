@@ -20,6 +20,8 @@ from opshin.std.bls12_381 import (
     BLS12381G2Element,
     BLS12381MillerLoopResult,
 )
+from opshin.std.array import Array
+from opshin.std.value import BuiltinValue
 
 
 def to_uplc_builtin(a):
@@ -41,6 +43,10 @@ def to_uplc_builtin(a):
         return uplc.ast.BuiltinBLS12381G2Element(a._value)
     if isinstance(a, BLS12381MillerLoopResult):
         return uplc.ast.BuiltinBLS12381Mlresult(a._value)
+    if isinstance(a, BuiltinValue):
+        return a._value
+    if isinstance(a, Array):
+        return uplc.ast.BuiltinArray(list(map(to_uplc_builtin, a._values)))
     raise NotImplementedError(f"Cannot convert {a} to uplc builtin")
 
 
@@ -66,6 +72,10 @@ def to_python(a):
         return BLS12381G2Element(a.value)
     if isinstance(a, uplc.ast.BuiltinBLS12381Mlresult):
         return BLS12381MillerLoopResult(a.value)
+    if isinstance(a, uplc.ast.BuiltinValue):
+        return BuiltinValue(a)
+    if isinstance(a, uplc.ast.BuiltinArray):
+        return Array(list(map(to_python, a.values)))
     raise NotImplementedError(f"Cannot convert {a} to python")
 
 

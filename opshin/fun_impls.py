@@ -7,6 +7,7 @@ from frozenlist2 import frozenlist
 
 from .util import OLambda, OVar, SafeOLambda, OLet
 from .type_impls import (
+    ArrayType,
     PolymorphicFunction,
     InstanceType,
     IntegerInstanceType,
@@ -59,6 +60,8 @@ class LenImpl(PolymorphicFunction):
                     plt.Integer(0),
                 ),
             )
+        elif isinstance(arg.typ, ArrayType):
+            return OLambda(["x"], plt.LengthOfArray(OVar("x")))
         elif isinstance(arg.typ, TupleType):
             return OLambda(
                 ["x"],

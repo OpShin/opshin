@@ -17,7 +17,9 @@ from .bridge import to_uplc_builtin
 from .optimize.optimize_remove_trace import OptimizeRemoveTrace
 from .prelude import Nothing
 from .rewrite.rewrite_import_bls12_381 import RewriteImportBLS12381
+from .rewrite.rewrite_import_builtin_types import RewriteImportBuiltinTypes
 from .type_impls import (
+    ArrayType,
     InstanceType,
     DataInstanceType,
     UnionType,
@@ -1497,6 +1499,22 @@ class PlutoCompiler(CompilingNodeTransformer):
                     self.visit(node.value),
                 ),
             )
+        if isinstance(node.value.typ.typ, ArrayType):
+            assert isinstance(node.ctx, Load), "Arrays are read-only"
+            if isinstance(node.slice, Constant) and node.slice.value >= 0:
+                return plt.IndexArray(self.visit(node.value), self.visit(node.slice))
+            # negative indices count from the end, as in Python
+            return OLet(
+                [("a", self.visit(node.value)), ("i", self.visit(node.slice))],
+                plt.IndexArray(
+                    OVar("a"),
+                    plt.Ite(
+                        plt.LessThanInteger(OVar("i"), plt.Integer(0)),
+                        plt.AddInteger(plt.LengthOfArray(OVar("a")), OVar("i")),
+                        OVar("i"),
+                    ),
+                ),
+            )
         if isinstance(node.value.typ.typ, ListType):
             if not isinstance(node.slice, Slice):
                 assert (
@@ -2063,6 +2081,7 @@ def compile(
         RewriteAugAssign(),
         RewriteTupleAssign(),
         RewriteImportBLS12381(),
+        RewriteImportBuiltinTypes(),
         RewriteImportIntegrityCheck(),
         RewriteImportPlutusData(),
         RewriteImportHashlib(),

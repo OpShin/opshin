@@ -9,7 +9,11 @@ import tempfile
 import uuid
 import pytest
 
+from pyblst import BlstP1Element, BlstP2Element
+from uplc import flatten, unflatten
+
 from opshin import CompilerError
+from opshin.builder import _compile
 from tests.utils import eval_uplc_value
 
 
@@ -779,3 +783,63 @@ def validator(p1: bytes, p2: bytes, q1: bytes, q2: bytes) -> bool:
         ),
     )
     assert bool(res) is True
+
+
+# ============================================================================
+# Multi-scalar multiplication (batch 6)
+# ============================================================================
+
+G1_POINTS = [
+    "97f1d3a73197d7942695638c4fa9ac0fc3688c4f9774b905a14e3a3f171bac586c55e83ff97a1aeffb3af00adb22c6bb",
+    "950dfd33da2682260c76038dfb8bad6e84ae9d599a3c151815945ac1e6ef6b1027cd917f3907479d20d636ce437a41f5",
+]
+G2_POINTS = [
+    "8310bc97fc7ad9b1616e51226c6a521b9d7fdf03f7299833e6a208ae0399fec76045a43ceef846e0958d0cdf05cf2b1f00460ee6edd2778b413eb7c272bc5b94d12b910f8ac4eb1b55e50a93644714787417bc462349c5e0f6f357b9ac32262a",
+    "b0629fa1158c2d23a10413fe91d381a84d25e31d041cd0377d25828498fd02011b35893938ced97535395e4815201e67108bcd4665e0db25d602d76fa791fab706c54abf5e1a9e44b4ac1e6badf3d2ac0328f5e30be341677c8bac5dda7682f1",
+]
+
+
+@pytest.mark.parametrize("group,points", [("g1", G1_POINTS), ("g2", G2_POINTS)])
+def test_bls12_381_multi_scalar_mul(group, points):
+    """multiScalarMul computes sum(s_i * p_i) and ignores superfluous scalars"""
+    element = {"g1": "BLS12381G1Element", "g2": "BLS12381G2Element"}[group]
+    source_code = f"""
+from typing import List
+from opshin.std.builtins import *
+from opshin.std.bls12_381 import {element}
+
+def validator(p: bytes, q: bytes) -> bytes:
+    a = bls12_381_{group}_uncompress(p)
+    b = bls12_381_{group}_uncompress(q)
+    points: List[{element}] = [a, b]
+    s = bls12_381_{group}_multi_scalar_mul([2, -3, 5], points)
+    assert bls12_381_{group}_equal(s, a * 2 + b * -3)
+    return bls12_381_{group}_compress(s)
+"""
+    p, q = (bytes.fromhex(x) for x in points)
+    res = eval_both_require_equal(source_code, p, q)
+    uncompress = {"g1": BlstP1Element, "g2": BlstP2Element}[group]().uncompress
+    expected = uncompress(p).scalar_mul(2) + uncompress(q).scalar_mul(-3)
+    assert res == expected.compress()
+
+
+@pytest.mark.parametrize("group", ["g1", "g2"])
+def test_bls12_381_multi_scalar_mul_empty(group):
+    """Empty lists of BLS12-381 elements can be constructed (and serialized)"""
+    element = {"g1": "BLS12381G1Element", "g2": "BLS12381G2Element"}[group]
+    source_code = f"""
+from typing import List
+from opshin.std.builtins import *
+from opshin.std.bls12_381 import {element}
+
+def validator(p: bytes) -> bool:
+    a = bls12_381_{group}_uncompress(p)
+    no_points: List[{element}] = []
+    scalars: List[int] = [1]
+    zero = bls12_381_{group}_multi_scalar_mul(scalars, no_points)
+    return bls12_381_{group}_equal(a + zero, a)
+"""
+    points = {"g1": G1_POINTS, "g2": G2_POINTS}[group]
+    assert eval_uplc_value(source_code, bytes.fromhex(points[0])) == 1
+    code = flatten(_compile(source_code))
+    assert flatten(unflatten(code)) == code

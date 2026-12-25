@@ -1490,6 +1490,207 @@ class ListType(ClassType):
         return super()._unop_fun(unop)
 
 
+def array_to_list(arr: plt.AST, elem_typ: Type) -> plt.AST:
+    """Builds a list with the elements of the array (there is no builtin for this)"""
+    return OLet(
+        [("arr", arr)],
+        plt.Apply(
+            plt.RecFun(
+                OLambda(
+                    ["f", "i", "acc"],
+                    plt.Ite(
+                        plt.LessThanInteger(OVar("i"), plt.Integer(0)),
+                        OVar("acc"),
+                        plt.Apply(
+                            OVar("f"),
+                            OVar("f"),
+                            plt.SubtractInteger(OVar("i"), plt.Integer(1)),
+                            plt.MkCons(
+                                plt.IndexArray(OVar("arr"), OVar("i")), OVar("acc")
+                            ),
+                        ),
+                    ),
+                )
+            ),
+            plt.SubtractInteger(plt.LengthOfArray(OVar("arr")), plt.Integer(1)),
+            empty_list(elem_typ),
+        ),
+    )
+
+
+@dataclass(frozen=True, unsafe_hash=True)
+class ArrayType(ClassType):
+    """
+    An immutable array with constant-time index access (the UPLC builtin array).
+    Elements are stored like in lists of the same element type.
+    """
+
+    typ: Type
+
+    def __ge__(self, other):
+        return isinstance(other, ArrayType) and self.typ >= other.typ
+
+    def pluthon_type(self, skip_constructor: bool = False) -> str:
+        return "array<" + self.typ.pluthon_type() + ">"
+
+    def python_type(self):
+        return f"Array[{self.typ.python_type()}]"
+
+    def stringify(self, recursive: bool = False) -> plt.AST:
+        return OLambda(
+            ["self"],
+            plt.Apply(
+                ListType(self.typ).stringify(recursive=recursive),
+                array_to_list(OVar("self"), self.typ),
+            ),
+        )
+
+
+@dataclass(frozen=True, unsafe_hash=True)
+class BuiltinValueType(ClassType):
+    """
+    A multi-asset value in the UPLC builtin representation.
+    Canonical (sorted keys, no zero quantities), with builtin lookups, unions and comparisons.
+    """
+
+    def __ge__(self, other):
+        return isinstance(other, BuiltinValueType)
+
+    def pluthon_type(self, skip_constructor: bool = False) -> str:
+        return "value"
+
+    def python_type(self):
+        return "BuiltinValue"
+
+    def attribute_type(self, attr) -> "Type":
+        bv = InstanceType(BuiltinValueType())
+        if attr == "lookup_coin":
+            return InstanceType(
+                FunctionType(
+                    frozenlist([ByteStringInstanceType, ByteStringInstanceType]),
+                    IntegerInstanceType,
+                )
+            )
+        if attr == "insert_coin":
+            return InstanceType(
+                FunctionType(
+                    frozenlist(
+                        [
+                            ByteStringInstanceType,
+                            ByteStringInstanceType,
+                            IntegerInstanceType,
+                        ]
+                    ),
+                    bv,
+                )
+            )
+        if attr == "contains":
+            return InstanceType(FunctionType(frozenlist([bv]), BoolInstanceType))
+        if attr == "scale":
+            return InstanceType(FunctionType(frozenlist([IntegerInstanceType]), bv))
+        if attr == "to_value":
+            return InstanceType(FunctionType(frozenlist([]), ValueDictInstanceType))
+        return super().attribute_type(attr)
+
+    def attribute(self, attr) -> plt.AST:
+        if attr == "lookup_coin":
+            return OLambda(
+                ["self", "p", "t"],
+                plt.LookupCoin(
+                    plt.Force(OVar("p")), plt.Force(OVar("t")), OVar("self")
+                ),
+            )
+        if attr == "insert_coin":
+            return OLambda(
+                ["self", "p", "t", "q"],
+                plt.InsertCoin(
+                    plt.Force(OVar("p")),
+                    plt.Force(OVar("t")),
+                    plt.Force(OVar("q")),
+                    OVar("self"),
+                ),
+            )
+        if attr == "contains":
+            return OLambda(
+                ["self", "o"], plt.ValueContains(OVar("self"), plt.Force(OVar("o")))
+            )
+        if attr == "scale":
+            return OLambda(
+                ["self", "k"], plt.ScaleValue(plt.Force(OVar("k")), OVar("self"))
+            )
+        if attr == "to_value":
+            return OLambda(["self", "_"], plt.UnMapData(plt.ValueData(OVar("self"))))
+        return super().attribute(attr)
+
+    def cmp(self, op: ast.cmpop, o: "Type") -> plt.AST:
+        if isinstance(o, BuiltinValueType):
+            if isinstance(op, (ast.Eq, ast.NotEq)):
+                # valueData is canonical, works for negative quantities as well
+                eq = plt.EqualsData(plt.ValueData(OVar("x")), plt.ValueData(OVar("y")))
+                return OLambda(
+                    ["x", "y"], eq if isinstance(op, ast.Eq) else plt.Not(eq)
+                )
+            if isinstance(op, ast.GtE):
+                return plt.BuiltIn(uplc.BuiltInFun.ValueContains)
+            if isinstance(op, ast.LtE):
+                return OLambda(["x", "y"], plt.ValueContains(OVar("y"), OVar("x")))
+        return super().cmp(op, o)
+
+    def _binop_return_type(self, binop: ast.operator, other: "Type") -> "Type":
+        if isinstance(other, InstanceType):
+            if isinstance(other.typ, BuiltinValueType) and isinstance(
+                binop, (ast.Add, ast.Sub)
+            ):
+                return BuiltinValueType()
+            if other == IntegerInstanceType and isinstance(binop, ast.Mult):
+                return BuiltinValueType()
+        return super()._binop_return_type(binop, other)
+
+    def _binop_bin_fun(self, binop: ast.operator, other: "TypedAST"):
+        if isinstance(other.typ, InstanceType):
+            if isinstance(other.typ.typ, BuiltinValueType):
+                if isinstance(binop, ast.Add):
+                    return plt.UnionValue
+                if isinstance(binop, ast.Sub):
+                    return lambda x, y: plt.UnionValue(
+                        x, plt.ScaleValue(plt.Integer(-1), y)
+                    )
+            if other.typ == IntegerInstanceType and isinstance(binop, ast.Mult):
+                return lambda x, y: plt.ScaleValue(y, x)
+        return super()._binop_bin_fun(binop, other)
+
+    def _rbinop_return_type(self, binop: ast.operator, other: "Type") -> "Type":
+        if other == IntegerInstanceType and isinstance(binop, ast.Mult):
+            return BuiltinValueType()
+        return super()._rbinop_return_type(binop, other)
+
+    def _rbinop_bin_fun(self, binop: ast.operator, other: "TypedAST"):
+        if other.typ == IntegerInstanceType and isinstance(binop, ast.Mult):
+            return plt.ScaleValue
+        return super()._rbinop_bin_fun(binop, other)
+
+    def _unop_return_type(self, unop: ast.unaryop) -> "Type":
+        if isinstance(unop, (ast.USub, ast.UAdd)):
+            return BuiltinValueType()
+        return super()._unop_return_type(unop)
+
+    def _unop_fun(self, unop: ast.unaryop):
+        if isinstance(unop, ast.USub):
+            return lambda x: plt.ScaleValue(plt.Integer(-1), x)
+        if isinstance(unop, ast.UAdd):
+            return lambda x: x
+        return super()._unop_fun(unop)
+
+    def stringify(self, recursive: bool = False) -> plt.AST:
+        return OLambda(
+            ["self"],
+            plt.Apply(
+                ValueDictInstanceType.typ.stringify(recursive=recursive),
+                plt.UnMapData(plt.ValueData(OVar("self"))),
+            ),
+        )
+
+
 @dataclass(frozen=True, unsafe_hash=True)
 class DictType(ClassType):
     key_typ: Type
@@ -3321,6 +3522,14 @@ StringInstanceType = InstanceType(StringType())
 ByteStringInstanceType = InstanceType(ByteStringType())
 BoolInstanceType = InstanceType(BoolType())
 UnitInstanceType = InstanceType(UnitType())
+# Dict[bytes, Dict[bytes, int]], the PlutusData representation of a Value
+ValueDictInstanceType = InstanceType(
+    DictType(
+        ByteStringInstanceType,
+        InstanceType(DictType(ByteStringInstanceType, IntegerInstanceType)),
+    )
+)
+BuiltinValueInstanceType = InstanceType(BuiltinValueType())
 
 ATOMIC_TYPES = {
     int.__name__: IntegerType(),
@@ -3877,6 +4086,17 @@ EmptyListMap = {
 }
 
 
+def _bls_types():
+    # imported lazily, the BLS12-381 types are defined in the import rewrite
+    from .rewrite.rewrite_import_bls12_381 import (
+        BLS12381G1ElementType,
+        BLS12381G2ElementType,
+        BLS12381MlresultType,
+    )
+
+    return BLS12381G1ElementType, BLS12381G2ElementType, BLS12381MlresultType
+
+
 def empty_list_sample_value(p: Type):
     assert isinstance(p, InstanceType), "Can only create lists of instances"
     if p == IntegerInstanceType:
@@ -3891,6 +4111,16 @@ def empty_list_sample_value(p: Type):
         return uplc.BuiltinBool(False)
     if isinstance(p.typ, ListType):
         return uplc.BuiltinList([], empty_list_sample_value(p.typ.typ))
+    if isinstance(p.typ, ArrayType):
+        return uplc.BuiltinArray([], empty_list_sample_value(p.typ.typ))
+    # only the type of the sample value is used, empty lists of BLS elements can be serialized
+    bls_g1, bls_g2, bls_mlresult = _bls_types()
+    if isinstance(p.typ, bls_g1):
+        return uplc.BuiltinBLS12381G1Element(uplc.BlstP1Element())
+    if isinstance(p.typ, bls_g2):
+        return uplc.BuiltinBLS12381G2Element(uplc.BlstP2Element())
+    if isinstance(p.typ, bls_mlresult):
+        return uplc.BuiltinBLS12381Mlresult(uplc.BlstFP12Element())
     if isinstance(p.typ, DictType):
         return uplc.BuiltinPair(
             uplc.PlutusConstr(0, frozenlist([])),
@@ -3914,6 +4144,8 @@ def empty_list(p: Type):
         return plt.EmptyListList(
             uplc.BuiltinList([], empty_list_sample_value(p.typ.typ))
         )
+    if isinstance(p.typ, (ArrayType, *_bls_types())):
+        return plt.UPLCConstant(uplc.BuiltinList([], empty_list_sample_value(p)))
     if isinstance(p.typ, DictType):
         return plt.EmptyListList(
             uplc.BuiltinList(
@@ -3949,6 +4181,10 @@ def transform_ext_params_map(p: Type):
     ), "Can only transform instances, not classes as input"
     if p in TransformExtParamsMap:
         return TransformExtParamsMap[p]
+    if isinstance(p.typ, (ArrayType, BuiltinValueType)):
+        raise NotImplementedError(
+            f"{p.typ.python_type()} has no PlutusData representation, convert it explicitly"
+        )
     if isinstance(p.typ, ListType):
         list_int_typ = p.typ.typ
         return lambda x: plt.MapList(
@@ -3989,6 +4225,10 @@ def transform_output_map(p: Type):
         )
     if p in TransformOutputMap:
         return TransformOutputMap[p]
+    if isinstance(p.typ, (ArrayType, BuiltinValueType)):
+        raise NotImplementedError(
+            f"{p.typ.python_type()} has no PlutusData representation, convert it explicitly"
+        )
     if isinstance(p.typ, ListType):
         list_int_typ = p.typ.typ
         return lambda x: plt.ListData(
