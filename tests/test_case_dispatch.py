@@ -40,6 +40,8 @@ def outcome(res):
 
 
 @given(data=st.data())
+# each example compiles up to 8 contracts, which exceeds the deadline on slow CI runners
+@hypothesis.settings(deadline=None)
 def test_isinstance_chain_matches_if_chain(data):
     ids = sorted(data.draw(st.sets(st.sampled_from(sorted(CLASSES)), min_size=2)))
     order = data.draw(st.permutations(ids))
