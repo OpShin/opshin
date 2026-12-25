@@ -30,6 +30,15 @@ wheels = [
 ]
 
 [[package]]
+name = "base58"
+version = "2.2.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/2e/8f/aa482d3d94f23f3401610c5e6dd1087e86839e6e463fd3d4c7b2702e707e/base58-2.2.0.tar.gz", hash = "sha256:5b92602c87008ae5f070611eaab68a76749085dcebb26c9847c5bc88d955f157", size = 7583, upload-time = "2026-12-12T15:40:32.952Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/9a/cf/8440e6db6d4eabee446fdffdfc71da927ef0c3180a93203ce91afa10e83b/base58-2.2.0-py3-none-any.whl", hash = "sha256:456b6e0fdf45f16946db82b81e6b063b3d8c3c2b3e1aa50847717a4808fef4ab", size = 5919, upload-time = "2026-12-12T15:40:32.044Z" },
+]
+
+[[package]]
 name = "bitarray"
 version = "3.7.2"
 source = { registry = "https://pypi.org/simple" }
@@ -222,6 +231,18 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/43/d1/3533a697e5842fff7c2f64912eb251f8dcab3a8b5d88e228d6eebc3b5021/cbor2-5.9.0-cp314-cp314-win_amd64.whl", hash = "sha256:86baf870d4c0bfc6f79de3801f3860a84ab76d9c8b0abb7f081f2c14c38d79d3", size = 71940, upload-time = "2026-03-22T15:56:38.366Z" },
     { url = "https://files.pythonhosted.org/packages/ff/e2/c6ba75f3fb25dfa15ab6999cc8709c821987e9ed8e375d7f58539261bcb9/cbor2-5.9.0-cp314-cp314-win_arm64.whl", hash = "sha256:7221483fad0c63afa4244624d552abf89d7dfdbc5f5edfc56fc1ff2b4b818975", size = 67639, upload-time = "2026-03-22T15:56:39.39Z" },
     { url = "https://files.pythonhosted.org/packages/42/ff/b83492b096fbef26e9cb62c1a4bf2d3cef579ea7b33138c6c37c4ae66f67/cbor2-5.9.0-py3-none-any.whl", hash = "sha256:27695cbd70c90b8de5c4a284642c2836449b14e2c2e07e3ffe0744cb7669a01b", size = 24627, upload-time = "2026-03-22T15:56:48.847Z" },
+]
+
+[[package]]
+name = "cbor2pure"
+version = "5.8.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "cbor2" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/c2/d9/9cdd06e55593e0b2c5f008f714f3ec5b266bf697b4b07682503a746226a6/cbor2pure-5.8.0.tar.gz", hash = "sha256:e03fb87dceb338518f2b4e613f3bc712286c46e3b57d83d4b0ba3b60d1a79932", size = 105377, upload-time = "2026-02-28T03:51:17.428Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/7c/cc/46725fe4751b9dfe1df3dcc499ab06c7379c09b17793c9f47da534a50589/cbor2pure-5.8.0-py3-none-any.whl", hash = "sha256:1d76fce7ca2398e97ec6f4995858bd379e262b3e0dcc5ee0a366ea1c124cf41b", size = 22869, upload-time = "2026-02-28T03:51:16.102Z" },
 ]
 
 [[package]]
@@ -936,7 +957,7 @@ wheels = [
 
 [[package]]
 name = "ogmios"
-version = "1.4.2"
+version = "1.5.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cachetools" },
@@ -947,9 +968,9 @@ dependencies = [
     { name = "setuptools" },
     { name = "websockets" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/6a/f7/67c3299bf1ccaa42f356a0617a4e4e9e2ac625a0c22be683695438ee10d9/ogmios-1.4.2.tar.gz", hash = "sha256:2fe041b9685c4219c4f5ff9bf3ad38d3558a4d4705c5fec48638b530708daa3a", size = 115131, upload-time = "2025-03-28T02:59:11.359Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d7/15/9d0c6b8448a9e7792fe10dc013fe15ab814b01811e85dd5473e251450196/ogmios-1.5.0.tar.gz", hash = "sha256:bf393dff54fdc16988d2ca769338ca7304ec7859a7b02ae234be6d1342511dcf", size = 118200, upload-time = "2026-12-24T16:45:55.749Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e7/55/44bb9465cecaf6575d936e6cf4acdeaf129d4751c2a99cc3f6a512e067e8/ogmios-1.4.2-py3-none-any.whl", hash = "sha256:b66f9187ceb8d7c22f8eff40eb4470ecd1e7b4abaf6f49fc41d6912219d39676", size = 128947, upload-time = "2025-03-28T02:59:12.474Z" },
+    { url = "https://files.pythonhosted.org/packages/fc/9c/3c7cd2fd128e2ec6b4c98244043eb18615f1bdd579e04aae42754c07e684/ogmios-1.5.0-py3-none-any.whl", hash = "sha256:9387a054b710afd03eaf1182b36318a69a0bb7c44b09ee22e5d05083c77c21e7", size = 129337, upload-time = "2026-12-24T16:45:54.804Z" },
 ]
 
 [[package]]
@@ -1237,12 +1258,14 @@ wheels = [
 
 [[package]]
 name = "pycardano"
-version = "0.16.0"
+version = "0.19.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
+    { name = "base58" },
     { name = "blockfrost-python" },
     { name = "cachetools" },
     { name = "cbor2" },
+    { name = "cbor2pure" },
     { name = "cose" },
     { name = "docker" },
     { name = "ecpy" },
@@ -1257,9 +1280,9 @@ dependencies = [
     { name = "websocket-client" },
     { name = "websockets" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/81/a9/80b35f51a753ffda2be12d2101acf0dafdfb60e71b3f89f97579dd5604cf/pycardano-0.16.0.tar.gz", hash = "sha256:d0b0f29b68c2113216ee1225ed88860e1e0af98ab56a580cadef573359b12462", size = 87578, upload-time = "2025-09-27T20:59:11.078Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/87/05/4da5700d9c4d8ea0bf267e51fafd0d78432ccad96d0803a3d24c58c9f06e/pycardano-0.19.2.tar.gz", hash = "sha256:c9e21b928a06eb7f623995fa3f8dddf36b595372b401d430900b6c816a0eb509", size = 92535, upload-time = "2026-03-01T19:51:43.403Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/56/48/ea171b59cfbb30931891c5e830e105a739db5303e37076d9ca77e7481a9f/pycardano-0.16.0-py3-none-any.whl", hash = "sha256:2ade40eef6a9d86a1b81ccacb2c7460fcca3b015b13f2b3c70ed037224b03531", size = 102700, upload-time = "2025-09-27T20:59:09.798Z" },
+    { url = "https://files.pythonhosted.org/packages/aa/4a/765ad7b813bdaee752144d9629794d0cf04d7bfe79cb34799ad48b642740/pycardano-0.19.2-py3-none-any.whl", hash = "sha256:53dc19038051f3d2f4d6966ec5c257bd61000a3ce23ab342589fdf64dce243cf", size = 108253, upload-time = "2026-03-01T19:51:44.797Z" },
 ]
 
 [[package]]

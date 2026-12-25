@@ -1,10 +1,13 @@
 #!opshin
+from hashlib import sha256
+
 from opshin.prelude import *
 
 
 def derive_nft_name(ref: TxOutRef) -> TokenName:
+    # token names have at most 32 bytes, so hash the (unique) output reference
     assert ref.idx < 256, "TxOutRef idx too large"
-    return ref.id + bytes([ref.idx])
+    return sha256(ref.id + bytes([ref.idx])).digest()
 
 
 def validator(context: ScriptContext) -> None:
@@ -16,7 +19,7 @@ def validator(context: ScriptContext) -> None:
 
     initial_spend: TxOutRef = context.redeemer
     minted_names = context.transaction.mint[own_symbol].items()
-    assert len(minted_names) == 1, "Minted ore than one NFT name"
+    assert len(minted_names) == 1, "Minted more than one NFT name"
     minted_name_entry = minted_names[0]
     minted_nft_name, minted_nft_amount = minted_name_entry
 
