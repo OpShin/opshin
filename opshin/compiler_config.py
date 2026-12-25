@@ -62,12 +62,14 @@ OPT_O3_CONFIG = (
 )
 OPT_CONFIGS = [OPT_O0_CONFIG, OPT_O1_CONFIG, OPT_O2_CONFIG, OPT_O3_CONFIG]
 
-DEFAULT_CONFIG = CompilationConfig(
+# the defaults of the options that are not set by the optimization levels
+BASE_CONFIG = CompilationConfig(
     allow_isinstance_anything=False,
     expand_union_types=False,
     wrap_output=False,
     unwrap_input=True,
-).update(OPT_O2_CONFIG)
+)
+DEFAULT_CONFIG = BASE_CONFIG.update(OPT_O2_CONFIG)
 
 ARGPARSE_ARGS = pluthon.ARGPARSE_ARGS.copy()
 ARGPARSE_ARGS.update(

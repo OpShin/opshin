@@ -338,3 +338,46 @@ def validator(owner: bytes, context: ScriptContext) -> None:
             cwd=tmpdir,
         )
         assert result.returncode == 0
+
+
+def test_main_optimization_level_selects_optimizations(monkeypatch):
+    """-O0 must not keep the optimizations of the default level (e.g. those of uplc)"""
+    import sys
+
+    import pluthon
+    import uplc.compiler_config
+
+    import opshin.__main__ as opshin_main
+    from opshin.compiler_config import BASE_CONFIG, OPT_CONFIGS
+
+    source_code = """
+def validator(x: int) -> int:
+    return x + 1
+"""
+    configs = []
+
+    def capture_config(code, config):
+        configs.append(config)
+        raise SystemExit(0)
+
+    monkeypatch.setattr(opshin_main.pluthon, "compile", capture_config)
+    with tempfile.TemporaryDirectory() as tmpdir:
+        with open(f"{tmpdir}/contract.py", "w") as f:
+            f.write(source_code)
+        for level in range(len(OPT_CONFIGS)):
+            monkeypatch.setattr(
+                sys,
+                "argv",
+                ["opshin", "compile", f"{tmpdir}/contract.py", "--lib", f"-O{level}"],
+            )
+            try:
+                opshin_main.main()
+            except SystemExit:
+                pass
+    assert len(configs) == len(OPT_CONFIGS)
+    uplc_options = uplc.compiler_config.CompilationConfig.__dataclass_fields__
+    for level, config in enumerate(configs):
+        expected = BASE_CONFIG.update(OPT_CONFIGS[level])
+        for option in uplc_options:
+            assert getattr(config, option) == getattr(expected, option), (level, option)
+    assert not any(getattr(configs[0], option) for option in uplc_options)
