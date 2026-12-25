@@ -1,0 +1,42 @@
+name: opshin-devnet
+
+# A single block producing cardano-node on a fresh devnet (see run_node.sh) and ogmios.
+# The containers run as the calling user (DEVNET_UID/DEVNET_GID, set by run_tests.sh),
+# so the devnet files in ./devnet (keys, socket, chain) belong to them.
+
+services:
+  cardano-node:
+    image: ghcr.io/intersectmbo/cardano-node:${CARDANO_NODE_VERSION:-11.2.4}
+    entrypoint: bash
+    command: /code/run_node.sh
+    user: "${DEVNET_UID:-1000}:${DEVNET_GID:-1000}"
+    volumes:
+      - .:/code:ro
+      - ./devnet:/devnet
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "200k"
+        max-file: "10"
+
+  ogmios:
+    image: cardanosolutions/ogmios:${OGMIOS_VERSION:-v7.0.0}
+    command: [
+      "--host", "0.0.0.0",
+      "--node-socket", "/devnet/ipc/node.socket",
+      "--node-config", "/devnet/env/config.json"
+    ]
+    user: "${DEVNET_UID:-1000}:${DEVNET_GID:-1000}"
+    # the node config is created by the node container on start
+    restart: on-failure
+    depends_on:
+      - cardano-node
+    volumes:
+      - ./devnet:/devnet
+    ports:
+      - "127.0.0.1:${OGMIOS_PORT:-1337}:1337"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "200k"
+        max-file: "10"
