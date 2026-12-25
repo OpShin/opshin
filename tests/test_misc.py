@@ -38,7 +38,13 @@ from .utils import (
     B,
     DEFAULT_TEST_CONFIG,
 )
-from opshin.compiler_config import OPT_O0_CONFIG, OPT_O2_CONFIG
+import dataclasses
+
+from opshin.compiler_config import DEFAULT_CONFIG, OPT_O0_CONFIG, OPT_O2_CONFIG
+
+# uplc's optimizations on uniquely named variables (lambda folding) achieve the same
+# fold on the UPLC level, disable them to test OptimizeFoldIfFallthrough in isolation
+NO_UPLC_FOLD_CONFIG = dataclasses.replace(DEFAULT_CONFIG, unique_variable_names=None)
 from opshin.util import NoOp
 
 hypothesis.settings.load_profile(PLUTUS_VM_PROFILE)
@@ -2784,8 +2790,12 @@ def validator(v: Union[int, bytes], n: int) -> int:
         return x
 """
         with patch("opshin.compiler.OptimizeFoldIfFallthrough", NoOp):
-            nonfolded_without_pass = builder._compile(source_code).dumps()
-            folded_without_pass = builder._compile(folded_source_code).dumps()
+            nonfolded_without_pass = builder._compile(
+                source_code, config=NO_UPLC_FOLD_CONFIG
+            ).dumps()
+            folded_without_pass = builder._compile(
+                folded_source_code, config=NO_UPLC_FOLD_CONFIG
+            ).dumps()
         self.assertLess(
             len(folded_without_pass),
             len(nonfolded_without_pass),
@@ -2813,14 +2823,18 @@ def validator(v: Union[int, bytes], n: int) -> int:
         return 2
 """
         with patch("opshin.compiler.OptimizeFoldIfFallthrough", NoOp):
-            nonfolded_without_pass = builder._compile(source_code).dumps()
-            folded_without_pass = builder._compile(folded_source_code).dumps()
+            nonfolded_without_pass = builder._compile(
+                source_code, config=NO_UPLC_FOLD_CONFIG
+            ).dumps()
+            folded_without_pass = builder._compile(
+                folded_source_code, config=NO_UPLC_FOLD_CONFIG
+            ).dumps()
         self.assertLess(
             len(folded_without_pass),
             len(nonfolded_without_pass),
         )
         self.assertLessEqual(
-            len(builder._compile(source_code).dumps()),
+            len(builder._compile(source_code, config=NO_UPLC_FOLD_CONFIG).dumps()),
             len(nonfolded_without_pass),
         )
 
