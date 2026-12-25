@@ -1153,15 +1153,15 @@ wheels = [
 
 [[package]]
 name = "pluthon"
-version = "1.4.0"
+version = "1.5.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ordered-set" },
     { name = "uplc" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/3e/fb/1d06454e4302e434574baf1090e59eed5addad9454240076cc1c76afac1b/pluthon-1.4.0.tar.gz", hash = "sha256:111a607594ef1cf380dc51b2b85f84ec73439967beddb80a1b70fb13bb4afa33", size = 17079, upload-time = "2026-12-24T15:17:19.215Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/68/2a/53b7ed0df68d4edccb669176ddc45af6576fa9d9c42b5975dfd9c758019a/pluthon-1.5.0.tar.gz", hash = "sha256:9140f543956e6e7cdbf8791b101ccea6116e440d914766724a67d102395a6622", size = 18178, upload-time = "2026-12-24T17:21:49.059Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f9/98/1485cb1b0dbb930ec0a497c2e621aaa85bde1e3777dbf8d8fc9a55244fde/pluthon-1.4.0-py3-none-any.whl", hash = "sha256:f67c88db0a9e6c4897455832f905ef02013e6ca80cc833502b6ad132c7ea1ae1", size = 17573, upload-time = "2026-12-24T15:17:18.426Z" },
+    { url = "https://files.pythonhosted.org/packages/d1/05/3acd27ba3e51ec3c5f96508f0b65e8a7e3b9f50ea737212cdd5d42570d9e/pluthon-1.5.0-py3-none-any.whl", hash = "sha256:425d1faedc1df7663bf178a7219a7c333bcba17e79ea098f10e4e4f787b0b414", size = 17995, upload-time = "2026-12-24T17:21:47.983Z" },
 ]
 
 [[package]]
@@ -1886,7 +1886,7 @@ wheels = [
 
 [[package]]
 name = "uplc"
-version = "1.4.1"
+version = "1.5.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "bitarray" },
@@ -1900,9 +1900,9 @@ dependencies = [
     { name = "python-secp256k1-cardano" },
     { name = "regex" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/69/a2/a94cae339ba916b645d57b74dc5ab8bd870130df4af494c5d4ff2156fd0e/uplc-1.4.1.tar.gz", hash = "sha256:3a742f8da6d6731bf50f98c0557c105d63994f6d12e7b7df86c0eba231d1f3b6", size = 67162, upload-time = "2026-12-24T16:00:16.07Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/be/33/362c3864ab0921391c4c4bff6d61e12cab501073a3a62ee67402af8f45be/uplc-1.5.0.tar.gz", hash = "sha256:4359989318bcfc6b493d0ee912cb9f5c28a3011a1155643551c2265141558b27", size = 69545, upload-time = "2026-12-24T17:10:08.569Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/cb/6f/67f466a13ab4b4942e1d060c692f606097f76b14a925aa5c7ffbb08b07fb/uplc-1.4.1-py3-none-any.whl", hash = "sha256:3a4443a169176a3217708dc624e17f564774a2b74f3e8a5eb6cdab46f87f410b", size = 90457, upload-time = "2026-12-24T16:00:14.755Z" },
+    { url = "https://files.pythonhosted.org/packages/6a/23/5692397af45e606f6072659daf02bf66cff8da56aec17d3d1fed7f927001/uplc-1.5.0-py3-none-any.whl", hash = "sha256:e9bda9501a7c87d44775455076bfb7105e6addcac7abe903e61dd0e7485305d9", size = 93600, upload-time = "2026-12-24T17:10:07.534Z" },
 ]
 
 [[package]]
