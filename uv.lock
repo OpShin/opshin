@@ -1909,7 +1909,7 @@ wheels = [
 
 [[package]]
 name = "uplc"
-version = "1.5.0"
+version = "1.5.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "bitarray" },
@@ -1923,9 +1923,9 @@ dependencies = [
     { name = "python-secp256k1-cardano" },
     { name = "regex" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/be/33/362c3864ab0921391c4c4bff6d61e12cab501073a3a62ee67402af8f45be/uplc-1.5.0.tar.gz", hash = "sha256:4359989318bcfc6b493d0ee912cb9f5c28a3011a1155643551c2265141558b27", size = 69545, upload-time = "2026-12-24T17:10:08.569Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f9/a5/687488ef82097feaadb782854b2b8aded593e73b132f2c2401fe8678b0f6/uplc-1.5.1.tar.gz", hash = "sha256:31a36ed540a47bec2c94fd44eddaa5829623d23710e776a61b2be3f5058eb23d", size = 74985, upload-time = "2026-12-25T08:50:24.837Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/6a/23/5692397af45e606f6072659daf02bf66cff8da56aec17d3d1fed7f927001/uplc-1.5.0-py3-none-any.whl", hash = "sha256:e9bda9501a7c87d44775455076bfb7105e6addcac7abe903e61dd0e7485305d9", size = 93600, upload-time = "2026-12-24T17:10:07.534Z" },
+    { url = "https://files.pythonhosted.org/packages/85/61/8b954262d270a83dec33a36b2956b2209030f9e777696781bf9d942064db/uplc-1.5.1-py3-none-any.whl", hash = "sha256:a9872cf503e2a1453666c7e3d7b4a456f3286a3a2a68b6f7fad998a0d3158d48", size = 99677, upload-time = "2026-12-25T08:50:23.424Z" },
 ]
 
 [[package]]

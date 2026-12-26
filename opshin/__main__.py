@@ -351,8 +351,8 @@ Either remove extra parameters or specify them by passing `--parameters {len(par
 
 def perform_command(args):
     # generate the compiler config
-    compiler_config = DEFAULT_CONFIG
-    compiler_config = compiler_config.update(OPT_CONFIGS[args.opt_level])
+    # the optimization level selects the optimizations (update can not disable options that are set)
+    compiler_config = BASE_CONFIG.update(OPT_CONFIGS[args.opt_level])
     overrides = {}
     for k in ARGPARSE_ARGS.keys():
         if getattr(args, k) is not None:
